@@ -18,8 +18,13 @@ struct SelectView: View {
 
     @EnvironmentObject private var library: MediaLibrary
     @EnvironmentObject private var places: PlaceNameCache
+    @EnvironmentObject private var writer: LocationWriter
 
+    @State private var selected: Set<String> = []
+    @State private var didAutoSelect = false
     @State private var detail: MediaRow?
+    @State private var pickingPlace = false
+    @State private var toast: Toast?
 
     private var rows: [MediaRow] {
         mode == .locatable ? library.locatable : library.unmatched
@@ -30,6 +35,10 @@ struct SelectView: View {
         return grouped
             .map { (day: $0.key, rows: $0.value.sorted { $0.date > $1.date }) }
             .sorted { $0.day > $1.day }
+    }
+
+    private var selectedRows: [MediaRow] {
+        rows.filter { selected.contains($0.id) }
     }
 
     var body: some View {
@@ -47,16 +56,11 @@ struct SelectView: View {
                 ForEach(sections, id: \.day) { section in
                     Section {
                         ForEach(section.rows) { row in
-                            Button {
-                                detail = row
-                            } label: {
-                                MediaRowView(row: row, dimmed: mode == .unmatched)
-                            }
-                            .buttonStyle(.plain)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                            rowView(row)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         }
                     } header: {
-                        Text(Self.dayTitle(section.day))
+                        sectionHeader(section.day, rows: section.rows)
                     }
                 }
             }
@@ -64,8 +68,83 @@ struct SelectView: View {
         .listStyle(.plain)
         .navigationTitle(mode == .locatable ? "能补的" : "没轨迹的")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            bottomBar
+        }
+        .overlay(alignment: .bottom) {
+            if let toast {
+                toastView(toast)
+                    .padding(.bottom, 90)
+                    .padding(.horizontal, 16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: toast?.text)
         .sheet(item: $detail) { row in
             MediaDetailView(row: row)
+        }
+        .sheet(isPresented: $pickingPlace) {
+            PlacePickerView(initialCenter: library.latestAnchorCoordinate,
+                            count: selectedRows.count) { picked in
+                Task { await applyPlace(picked) }
+            }
+        }
+        // A4：高/中置信默认勾上，但依然要用户点「补全」才写。
+        // 用 onChange 而不是 task：扫描是异步的，行可能晚于页面出现。
+        .onChange(of: rows.count, initial: true) { _, newValue in
+            guard !didAutoSelect, newValue > 0 else { return }
+            didAutoSelect = true
+            guard mode == .locatable else { return }
+            selected = Set(rows.filter { $0.match.confidence.defaultSelected }.map(\.id))
+        }
+    }
+
+    // MARK: - 一行
+
+    private func rowView(_ row: MediaRow) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: isSelected(row) ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 21))
+                .foregroundStyle(isSelected(row) ? Color.accentColor : Color.secondary.opacity(0.5))
+
+            MediaRowView(row: row, dimmed: mode == .unmatched) {
+                detail = row
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            toggle(row)
+        }
+    }
+
+    private func isSelected(_ row: MediaRow) -> Bool {
+        selected.contains(row.id)
+    }
+
+    private func toggle(_ row: MediaRow) {
+        if selected.contains(row.id) {
+            selected.remove(row.id)
+        } else {
+            selected.insert(row.id)
+        }
+    }
+
+    // MARK: - 分组头
+
+    private func sectionHeader(_ day: Date, rows: [MediaRow]) -> some View {
+        HStack {
+            Text(SelectView.dayTitle(day))
+            Spacer()
+            let allSelected = rows.allSatisfy { selected.contains($0.id) }
+            Button(allSelected ? "取消本天" : "全选本天") {
+                if allSelected {
+                    for row in rows { selected.remove(row.id) }
+                } else {
+                    for row in rows { selected.insert(row.id) }
+                }
+            }
+            .font(.caption)
+            .textCase(nil)
         }
     }
 
@@ -88,7 +167,7 @@ struct SelectView: View {
                 Text("这些文件的拍摄时间里，App 没有记录过位置")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("轨迹只从装好 App 那天开始记。更早的文件要等 M3 的「按时间段指定地点」。")
+                Text("知道它们是在哪拍的话，勾选后点「指定地点」，在搜索框打字或在地图上选。")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -126,6 +205,153 @@ struct SelectView: View {
         .padding(.vertical, 60)
     }
 
+    // MARK: - 底部操作栏
+
+    private var bottomBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+
+            HStack(spacing: 10) {
+                Button {
+                    if selected.count == rows.count {
+                        selected.removeAll()
+                    } else {
+                        selected = Set(rows.map(\.id))
+                    }
+                } label: {
+                    Text(selected.count == rows.count && !rows.isEmpty ? "取消全选" : "全选")
+                        .font(.footnote)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(rows.isEmpty)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    pickingPlace = true
+                } label: {
+                    Label("指定地点", systemImage: "mappin.and.ellipse")
+                        .font(.footnote.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(selected.isEmpty || writer.isWorking)
+
+                if mode == .locatable {
+                    Button {
+                        Task { await applyTrackSelection() }
+                    } label: {
+                        if writer.isWorking {
+                            ProgressView().tint(.white)
+                        } else {
+                            Text("补全 \(selected.count) 个")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(selected.isEmpty || writer.isWorking)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+        }
+        .background(.bar)
+    }
+
+    // MARK: - 写入：用轨迹建议
+
+    private func applyTrackSelection() async {
+        let targets = selectedRows.compactMap { row -> LocationWriter.Target? in
+            guard let lat = row.match.latitude, let lon = row.match.longitude else { return nil }
+            return LocationWriter.Target(localIdentifier: row.id, latitude: lat, longitude: lon)
+        }
+        guard !targets.isEmpty else {
+            showToast(Toast(text: "选中的文件没有可用的轨迹建议", batchID: nil))
+            return
+        }
+
+        if let batch = await writer.apply(targets, source: .track) {
+            selected.removeAll()
+            await library.refresh()
+            showToast(Toast(text: "已补全 \(batch.count) 个", batchID: batch.id))
+        } else if let error = writer.lastError {
+            showToast(Toast(text: error, batchID: nil))
+        }
+    }
+
+    // MARK: - 写入：指定地点
+
+    private func applyPlace(_ picked: PickedPlace) async {
+        let ids = selectedRows.map(\.id)
+        guard !ids.isEmpty else { return }
+
+        let targets = ids.map {
+            LocationWriter.Target(localIdentifier: $0,
+                                  latitude: picked.latitude,
+                                  longitude: picked.longitude)
+        }
+
+        if let batch = await writer.apply(targets, source: .manualPlace) {
+            selected.removeAll()
+            await library.refresh()
+            showToast(Toast(text: "已把 \(batch.count) 个补到 \(picked.name)", batchID: batch.id))
+        } else if let error = writer.lastError {
+            showToast(Toast(text: error, batchID: nil))
+        }
+    }
+
+    // MARK: - 提示条
+
+    private struct Toast: Equatable {
+        let text: String
+        let batchID: UUID?
+    }
+
+    private func showToast(_ value: Toast) {
+        toast = value
+        guard value.batchID != nil else { return }
+        Task {
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if toast == value { toast = nil }
+        }
+    }
+
+    private func toastView(_ value: Toast) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: value.batchID == nil ? "exclamationmark.circle" : "checkmark.circle.fill")
+                .foregroundStyle(value.batchID == nil ? .orange : .green)
+
+            Text(value.text)
+                .font(.footnote)
+                .lineLimit(2)
+
+            Spacer(minLength: 0)
+
+            if let batchID = value.batchID {
+                Button("撤销") {
+                    Task {
+                        let count = await writer.undo(batchID: batchID)
+                        toast = nil
+                        await library.refresh()
+                        if count > 0 {
+                            selected = []
+                        }
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+            } else {
+                Button("知道了") { toast = nil }
+                    .font(.footnote)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .shadow(radius: 8, y: 2)
+    }
+
     static func dayTitle(_ day: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(day) { return "今天" }
@@ -134,12 +360,13 @@ struct SelectView: View {
     }
 }
 
-// MARK: - 一行
+// MARK: - 一行内容
 
 struct MediaRowView: View {
 
     let row: MediaRow
     var dimmed = false
+    var onTapThumbnail: (() -> Void)?
 
     @EnvironmentObject private var places: PlaceNameCache
 
@@ -151,6 +378,10 @@ struct MediaRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             AssetThumbnail(localIdentifier: row.item.localIdentifier, isVideo: row.item.isVideo)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    onTapThumbnail?()
+                }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -182,13 +413,9 @@ struct MediaRowView: View {
                 }
             }
 
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.quaternary)
+            Spacer(minLength: 0)
         }
-        .opacity(dimmed ? 0.65 : 1)
+        .opacity(dimmed ? 0.75 : 1)
         .task(id: row.id) {
             if let lat = row.match.latitude, let lon = row.match.longitude {
                 places.request(latitude: lat, longitude: lon)
@@ -344,29 +571,23 @@ struct MediaDetailView: View {
             }
 
             if let lat = row.match.latitude, let lon = row.match.longitude {
-                row_("地点", places.name(latitude: lat, longitude: lon) ?? "查地名…")
-                row_("坐标", String(format: "%.5f, %.5f", lat, lon))
-                .task {
-                    places.request(latitude: lat, longitude: lon)
-                }
+                infoLine("地点", places.name(latitude: lat, longitude: lon) ?? "查地名…")
+                infoLine("坐标", String(format: "%.5f, %.5f", lat, lon))
+                    .task {
+                        places.request(latitude: lat, longitude: lon)
+                    }
             } else {
-                row_("地点", "没有可用的轨迹")
+                infoLine("地点", "没有可用的轨迹")
             }
 
-            row_("依据", row.match.note)
-
-            Divider()
-
-            Text("M1 只读预览。写入功能在 M2。")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            infoLine("依据", row.match.note)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func row_(_ title: String, _ value: String) -> some View {
+    private func infoLine(_ title: String, _ value: String) -> some View {
         HStack(alignment: .top) {
             Text(title)
                 .font(.footnote)

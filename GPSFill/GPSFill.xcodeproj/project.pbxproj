@@ -17,6 +17,9 @@
 		2B3C4D000000000000000028 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D000000000000000018 /* HomeView.swift */; };
 		2B3C4D000000000000000029 /* SelectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D000000000000000019 /* SelectView.swift */; };
 		2B3C4D00000000000000002A /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000001A /* OnboardingView.swift */; };
+		2B3C4D00000000000000002B /* LocationWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000001C /* LocationWriter.swift */; };
+		2B3C4D00000000000000002C /* PlacePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000001D /* PlacePickerView.swift */; };
+		2B3C4D00000000000000002D /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000001E /* HistoryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +35,9 @@
 		2B3C4D000000000000000019 /* SelectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectView.swift; sourceTree = "<group>"; };
 		2B3C4D00000000000000001A /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		2B3C4D00000000000000001B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2B3C4D00000000000000001C /* LocationWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationWriter.swift; sourceTree = "<group>"; };
+		2B3C4D00000000000000001D /* PlacePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePickerView.swift; sourceTree = "<group>"; };
+		2B3C4D00000000000000001E /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +72,9 @@
 				2B3C4D000000000000000018 /* HomeView.swift */,
 				2B3C4D000000000000000019 /* SelectView.swift */,
 				2B3C4D00000000000000001A /* OnboardingView.swift */,
+				2B3C4D00000000000000001C /* LocationWriter.swift */,
+				2B3C4D00000000000000001D /* PlacePickerView.swift */,
+				2B3C4D00000000000000001E /* HistoryView.swift */,
 				2B3C4D00000000000000001B /* Info.plist */,
 			);
 			path = GPSFill;
@@ -158,6 +167,9 @@
 				2B3C4D000000000000000028 /* HomeView.swift in Sources */,
 				2B3C4D000000000000000029 /* SelectView.swift in Sources */,
 				2B3C4D00000000000000002A /* OnboardingView.swift in Sources */,
+				2B3C4D00000000000000002B /* LocationWriter.swift in Sources */,
+				2B3C4D00000000000000002C /* PlacePickerView.swift in Sources */,
+				2B3C4D00000000000000002D /* HistoryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

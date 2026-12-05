@@ -37,6 +37,7 @@ struct RootView: View {
     @StateObject private var permissions = PermissionStore()
     @StateObject private var library = MediaLibrary()
     @StateObject private var places = PlaceNameCache.shared
+    @StateObject private var writer = LocationWriter()
     @ObservedObject private var recorder = TrackRecorder.shared
 
     var body: some View {
@@ -46,6 +47,7 @@ struct RootView: View {
                     .environmentObject(permissions)
                     .environmentObject(library)
                     .environmentObject(places)
+                    .environmentObject(writer)
                     .transition(.opacity)
             } else {
                 OnboardingView()
@@ -58,6 +60,14 @@ struct RootView: View {
         .task(id: permissions.isReady) {
             await permissions.refresh()
             recorder.refreshStats()
+
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["GPSFILL_SELFTEST"] == "1" {
+                await writer.debugSelfTest(
+                    writeTo: URL.documentsDirectory.appending(path: "selftest.txt")
+                )
+            }
+            #endif
             // 授权到手就把相册扫一遍，不依赖具体哪个页面出现
             if permissions.isReady, !library.isScanned {
                 await library.refresh()

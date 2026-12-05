@@ -4,6 +4,7 @@ struct HomeView: View {
 
     @EnvironmentObject private var permissions: PermissionStore
     @EnvironmentObject private var library: MediaLibrary
+    @EnvironmentObject private var writer: LocationWriter
     @ObservedObject private var recorder = TrackRecorder.shared
 
     @State private var showTrackLog = false
@@ -15,6 +16,7 @@ struct HomeView: View {
                     rangePicker
                     heroCard
                     secondaryCards
+                    historyCard
                     trackCard
                     footer
                 }
@@ -159,6 +161,43 @@ struct HomeView: View {
         .disabled(!library.isScanned)
     }
 
+    // MARK: - 补全记录
+
+    @ViewBuilder
+    private var historyCard: some View {
+        let total = writer.totalTagged
+        if total > 0 {
+            NavigationLink {
+                HistoryView()
+            } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 26, height: 26)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("已补全 \(total) 个")
+                            .font(.headline)
+                        Text("补全记录 · 可整批撤销")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer(minLength: 6)
+
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .padding(.top, 4)
+                }
+                .padding(16)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     // MARK: - 轨迹状态
 
     private var trackCard: some View {
@@ -261,7 +300,7 @@ struct HomeView: View {
             if let outcome = library.outcome {
                 Text("扫了 \(outcome.totalScanned) 个，已有位置 \(outcome.alreadyLocated) 个跳过，无时间 \(outcome.noDate) 个")
             }
-            Text("M1 · 只读预览，还不能写入")
+            Text("勾选后点「补全」，只写相册信息，不动文件")
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)

@@ -1,6 +1,7 @@
 import Foundation
 import Photos
 import SwiftData
+import CoreLocation
 
 // MARK: - 一条缺位置的媒体
 
@@ -140,6 +141,13 @@ final class MediaLibrary: ObservableObject {
 
     var isScanned: Bool { outcome != nil }
 
+    /// 「指定地点」打开时地图先对准最近一次记录的位置
+    var latestAnchorCoordinate: CLLocationCoordinate2D? {
+        guard let lat = anchorSummary.latestLatitude,
+              let lon = anchorSummary.latestLongitude else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
     // MARK: - 刷新
 
     func refresh() async {
@@ -221,6 +229,8 @@ struct AnchorSummary: Sendable {
     var todayCount = 0
     var latest: Date?
     var spanHours: Double = 0
+    var latestLatitude: Double?
+    var latestLongitude: Double?
 
     init() {}
 
@@ -231,6 +241,10 @@ struct AnchorSummary: Sendable {
         todayCount = points.filter { $0.timestamp >= startOfToday }.count
         if let first = points.first?.timestamp, let last = points.last?.timestamp {
             spanHours = last.timeIntervalSince(first) / 3600
+        }
+        if let last = points.last {
+            latestLatitude = last.latitude
+            latestLongitude = last.longitude
         }
     }
 }

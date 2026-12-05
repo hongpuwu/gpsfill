@@ -163,6 +163,29 @@ final class MediaRecord {
     }
 }
 
+// MARK: - 写入来源
+
+enum TagSource: String, Codable, Sendable {
+    /// 由轨迹匹配得出
+    case track
+    /// 用户手动指定地点（搜索或地图选点）
+    case manualPlace
+
+    var label: String {
+        switch self {
+        case .track: return "轨迹"
+        case .manualPlace: return "指定地点"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .track: return "location.north.line"
+        case .manualPlace: return "mappin.and.ellipse"
+        }
+    }
+}
+
 // MARK: - 操作日志：支持撤销
 
 @Model
@@ -177,6 +200,10 @@ final class TagOperation {
     var confidenceRaw: String
     /// 撤销时用来判断原值是否为空
     var previousHadLocation: Bool
+
+    var source: TagSource {
+        TagSource(rawValue: sourceRaw) ?? .track
+    }
 
     init(timestamp: Date = Date(),
          batchID: UUID = UUID(),
