@@ -44,11 +44,48 @@
 
 ### 4. 运行
 
-点左上角 ▶️。第一次运行手机会弹「不受信任的开发者」：
+点左上角 ▶️。
 
-> `设置 → 通用 → VPN 与设备管理 → 开发者 App → 你的 Apple ID → 信任`
+**第一次运行时，手机会拒绝打开，并提示「不受信任的开发者」**（免费 Apple ID 签名必然如此）。到手机上信任一次：
 
-然后再点一次 ▶️。
+> `设置 → 通用 → VPN 与设备管理 → 开发者 App → 点你的 Apple ID（如 hpuwu@163.com）→ 信任`
+
+信任之后回桌面点开 **「M0验证」** 图标即可。以后不用再信任。
+
+---
+
+### 5. 常见错误
+
+**① `Communication with Apple failed` / `Your team has no devices from which to generate a provisioning profile`**
+
+含义：这台 iPhone 还没注册进你的开发者账号，导致生成不了描述文件。
+
+最省事的解法（已在本机验证有效）——在终端里跑一次，让 xcodebuild 自动注册设备 + 生成描述文件：
+
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+cd /Users/hongfeng/code/iosapp/M0TagProbe
+xcodebuild -project M0TagProbe.xcodeproj -scheme M0TagProbe \
+  -destination 'platform=iOS,id=<你的手机UDID>' \
+  -derivedDataPath build-device \
+  -allowProvisioningUpdates build
+```
+
+UDID 用 `xcrun devicectl list devices` 查。
+
+图形界面的等价操作：
+
+1. `Window → Devices and Simulators`，左边选中你的 iPhone
+2. 等它把 **Preparing device for development** 跑完（几分钟，会有进度）
+3. 回到 `Signing & Capabilities`，把 **Automatically manage signing** 取消勾选再勾回来，触发一次刷新
+
+**② 装上了但打不开，报 `profile has not been explicitly trusted`**
+
+就是上面「信任」那一步没做。
+
+**③ 一个星期后 App 突然打不开了**
+
+免费 Apple ID 的签名只有 **7 天有效期**。重新点一次 ▶️ 即可续上。这不是 bug。
 
 ---
 
