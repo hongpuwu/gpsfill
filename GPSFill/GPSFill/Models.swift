@@ -1,0 +1,305 @@
+import Foundation
+import SwiftData
+
+// MARK: - 采集来源
+
+enum AnchorSource: String, Codable, Sendable {
+    /// 系统因显著位置变化（约 500m）在后台叫醒 App 时给的坐标
+    case significantChange
+    /// 系统报告的停留点进出
+    case visit
+    /// 唤醒后补的一次高精度定位
+    case wakeFix
+    /// 打开 App 时补的一枪
+    case launch
+    /// 用户手动触发
+    case manual
+
+    var label: String {
+        switch self {
+        case .significantChange: return "轨迹"
+        case .visit: return "停留"
+        case .wakeFix: return "精确定位"
+        case .launch: return "打开时补"
+        case .manual: return "手动"
+        }
+    }
+}
+
+// MARK: - 锚点：位置采集的最小单位（持久化）
+
+@Model
+final class Anchor {
+    /// 采集时刻
+    var timestamp: Date
+    var latitude: Double
+    var longitude: Double
+    /// 水平精度（米），越小越可信
+    var horizontalAccuracy: Double
+    var sourceRaw: String
+
+    init(timestamp: Date,
+         latitude: Double,
+         longitude: Double,
+         horizontalAccuracy: Double,
+         source: AnchorSource) {
+        self.timestamp = timestamp
+        self.latitude = latitude
+        self.longitude = longitude
+        self.horizontalAccuracy = horizontalAccuracy
+        self.sourceRaw = source.rawValue
+    }
+}
+
+extension Anchor {
+    var source: AnchorSource {
+        AnchorSource(rawValue: sourceRaw) ?? .significantChange
+    }
+
+    /// 转成可跨线程传递的值类型，匹配时不再碰 SwiftData
+    var point: AnchorPoint {
+        AnchorPoint(timestamp: timestamp,
+                    latitude: latitude,
+                    longitude: longitude,
+                    horizontalAccuracy: horizontalAccuracy,
+                    source: source)
+    }
+}
+
+// MARK: - 锚点的值类型副本
+
+struct AnchorPoint: Sendable, Hashable, Identifiable {
+    var timestamp: Date
+    var latitude: Double
+    var longitude: Double
+    var horizontalAccuracy: Double
+    var source: AnchorSource
+
+    var id: String { "\(timestamp.timeIntervalSince1970)-\(latitude)-\(longitude)" }
+    var isValid: Bool { horizontalAccuracy > 0 && horizontalAccuracy < 500 }
+}
+
+// MARK: - 停留段（由锚点推导，不单独存库）
+
+struct Stay: Sendable, Hashable {
+    var start: Date
+    var end: Date
+    var latitude: Double
+    var longitude: Double
+    /// 停留期间锚点的最大散布半径（米）
+    var radius: Double
+
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    func contains(_ date: Date) -> Bool {
+        date >= start && date <= end
+    }
+}
+
+// MARK: - 匹配置信度
+
+enum Confidence: String, Codable, Sendable, Comparable {
+    case none
+    case medium
+    case high
+
+    var label: String {
+        switch self {
+        case .high: return "很可能"
+        case .medium: return "可能"
+        case .none: return "无轨迹"
+        }
+    }
+
+    /// 默认是否勾选（A4：中置信也默认勾上，但依然要用户点「补全」才写）
+    var defaultSelected: Bool { self != .none }
+
+    private var order: Int {
+        switch self {
+        case .none: return 0
+        case .medium: return 1
+        case .high: return 2
+        }
+    }
+
+    static func < (lhs: Confidence, rhs: Confidence) -> Bool {
+        lhs.order < rhs.order
+    }
+}
+
+// MARK: - 媒体处理状态
+
+enum MediaStatus: String, Codable {
+    case pending      // 缺位置，待处理
+    case tagged       // 已补全
+    case skipped      // 主动跳过
+    case failed       // 处理失败
+}
+
+// MARK: - 媒体索引：记录已处理过的资产，避免重复
+
+@Model
+final class MediaRecord {
+    @Attribute(.unique) var localIdentifier: String
+    var creationDate: Date?
+    var isVideo: Bool
+    var statusRaw: String
+    var appliedLatitude: Double?
+    var appliedLongitude: Double?
+    var confidenceRaw: String?
+    var lastChecked: Date
+
+    init(localIdentifier: String,
+         creationDate: Date?,
+         isVideo: Bool,
+         statusRaw: String = MediaStatus.pending.rawValue,
+         confidenceRaw: String? = nil) {
+        self.localIdentifier = localIdentifier
+        self.creationDate = creationDate
+        self.isVideo = isVideo
+        self.statusRaw = statusRaw
+        self.confidenceRaw = confidenceRaw
+        self.lastChecked = Date()
+    }
+}
+
+// MARK: - 操作日志：支持撤销
+
+@Model
+final class TagOperation {
+    var timestamp: Date
+    /// 同一批写入共享一个 id，用于整批撤销
+    var batchID: UUID
+    var localIdentifier: String
+    var latitude: Double
+    var longitude: Double
+    var sourceRaw: String
+    var confidenceRaw: String
+    /// 撤销时用来判断原值是否为空
+    var previousHadLocation: Bool
+
+    init(timestamp: Date = Date(),
+         batchID: UUID = UUID(),
+         localIdentifier: String,
+         latitude: Double,
+         longitude: Double,
+         sourceRaw: String,
+         confidenceRaw: String,
+         previousHadLocation: Bool) {
+        self.timestamp = timestamp
+        self.batchID = batchID
+        self.localIdentifier = localIdentifier
+        self.latitude = latitude
+        self.longitude = longitude
+        self.sourceRaw = sourceRaw
+        self.confidenceRaw = confidenceRaw
+        self.previousHadLocation = previousHadLocation
+    }
+}
+
+// MARK: - 持久化容器
+
+/// 单例容器：SwiftUI 和后台唤醒的采集器共用同一个库
+@MainActor
+final class Persistence {
+
+    static let shared = Persistence()
+
+    let container: ModelContainer
+
+    var mainContext: ModelContext { container.mainContext }
+
+    private static let schema = Schema([Anchor.self, MediaRecord.self, TagOperation.self])
+
+    private init() {
+        if let container = try? ModelContainer(for: Self.schema,
+                                               configurations: [ModelConfiguration(schema: Self.schema)]) {
+            self.container = container
+            return
+        }
+
+        // 结构对不上就重建（开发期常见），重建也失败就退到内存库，至少能跑
+        let storeURL = URL.applicationSupportDirectory.appending(path: "default.store")
+        for suffix in ["", "-shm", "-wal"] {
+            try? FileManager.default.removeItem(at: URL(filePath: storeURL.path + suffix))
+        }
+        if let container = try? ModelContainer(for: Self.schema,
+                                               configurations: [ModelConfiguration(schema: Self.schema)]) {
+            self.container = container
+        } else {
+            self.container = try! ModelContainer(for: Self.schema,
+                                                 configurations: [ModelConfiguration(schema: Self.schema,
+                                                                                     isStoredInMemoryOnly: true)])
+        }
+    }
+}
+
+// MARK: - 扫描范围
+
+enum ScanRange: String, CaseIterable, Identifiable, Sendable {
+    case today
+    case week
+    case month
+    case all
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .today: return "今天"
+        case .week: return "7 天"
+        case .month: return "30 天"
+        case .all: return "全部"
+        }
+    }
+
+    var longLabel: String {
+        switch self {
+        case .today: return "今天"
+        case .week: return "最近 7 天"
+        case .month: return "最近 30 天"
+        case .all: return "全部"
+        }
+    }
+
+    /// 起始时间；nil 表示不限
+    func startDate(now: Date = Date()) -> Date? {
+        let calendar = Calendar.current
+        switch self {
+        case .today:
+            return calendar.startOfDay(for: now)
+        case .week:
+            return calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: now))
+        case .month:
+            return calendar.date(byAdding: .day, value: -30, to: calendar.startOfDay(for: now))
+        case .all:
+            return nil
+        }
+    }
+}
+
+// MARK: - 采集模式
+
+enum TrackMode: String, CaseIterable, Identifiable, Sendable {
+    case saver      // 省电：只收系统坐标
+    case standard   // 标准：Wake & Fix
+    case precise    // 高精度：连续更新
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .saver: return "省电"
+        case .standard: return "标准"
+        case .precise: return "高精度"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .saver: return "只收系统坐标，几乎不耗电"
+        case .standard: return "被唤醒时最多定 6 秒，1% 电量以内"
+        case .precise: return "连续定位，最准，但顶部会有蓝条"
+        }
+    }
+}

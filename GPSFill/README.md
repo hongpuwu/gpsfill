@@ -1,0 +1,128 @@
+# 万能GPS补全 · GPSFill
+
+iOS App。后台记录你走过的位置，你打开 App 勾选缺位置的照片和视频，把地点补进相册信息里。
+
+**只改相册数据库，不动照片/视频文件本身。**
+
+方案见 [`../docs/方案设计.md`](../docs/方案设计.md)（已定稿）。
+
+---
+
+## 现在是什么状态（M1）
+
+✅ 已完成：授权 → 轨迹采集 → 扫描相册 → 时间匹配 → 列表展示
+⬜ 还没做：勾选写入（M2）、指定地点兜底（M3）、图标上架（M4）
+
+所以现在这一版**只能看，不能补**。它要证明的是：轨迹记得住、时间对得上、地点算得准。
+
+---
+
+## 怎么装到手机上
+
+### 1. 打开工程
+
+```
+open GPSFill/GPSFill.xcodeproj
+```
+
+### 2. 选设备 → 运行
+
+Xcode 顶部设备栏选 **BHiPhone**，按 `⌘R`。
+
+> 第一次可能弹「开发者模式未开启」或「描述文件未信任」，见下面「常见错误」。
+
+### 3. 手机上授权
+
+1. **照片**：选「完全访问」（只选「选中的照片」看不到全部）
+2. **定位**：选「始终允许」（只选「使用期间」，关掉 App 就断）
+
+### 4. 让它记一会儿
+
+带着手机出门走一趟（走路、坐车都行）。系统会在移动约 500 米、或进出常去地点时叫醒 App 记一个点。
+
+- 状态栏偶尔出现定位箭头闪几秒 = 正常
+- **不会**出现蓝色常驻横条（除非你手动切到「高精度」模式）
+
+回来看首页「轨迹采集」的数字涨了，就说明采集通了。
+
+### 5. 看结果
+
+首页数字 → 点卡片 → 列表里每条都给了：缩略图、时间、建议地名、置信度颜色。
+
+| 颜色 | 含义 |
+|---|---|
+| 🟢 很可能 | 时间落在停留段里，或前后两个点夹得很近 |
+| 🟠 可能 | 单侧有记录，时间差 10 分钟以内 |
+| （灰） | 附近没有轨迹 → 进「没轨迹的」列表 |
+
+---
+
+## 命令行构建 / 装真机
+
+需要先让 `xcodebuild` 找到 Xcode（本机默认指向 CommandLineTools）：
+
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+```
+
+```bash
+# 编到真机
+xcodebuild -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
+  -configuration Debug \
+  -destination 'platform=iOS,id=00008150-000E79340AC0401C' \
+  -derivedDataPath /tmp/gpsfill-device -allowProvisioningUpdates build
+
+# 装上去
+xcrun devicectl device install app --device 00008150-000E79340AC0401C \
+  /tmp/gpsfill-device/Build/Products/Debug-iphoneos/GPSFill.app
+
+# 启动（手机必须已解锁）
+xcrun devicectl device process launch --device 00008150-000E79340AC0401C com.hongfeng.gpsfill
+```
+
+模拟器：
+
+```bash
+xcodebuild -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
+  -sdk iphonesimulator -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/gpsfill-dd build CODE_SIGNING_ALLOWED=NO
+```
+
+---
+
+## 代码结构
+
+| 文件 | 干什么 |
+|---|---|
+| `GPSFillApp.swift` | 入口、`AppDelegate`（后台唤醒时先准备好采集器）、`RootView` |
+| `Models.swift` | SwiftData 模型：`Anchor` 轨迹点、`MediaRecord`、`TagOperation`；`Persistence` 单例容器 |
+| `TrackRecorder.swift` | 轨迹采集。SLC + CLVisit + Wake & Fix（最多 6 秒、精度 ≤60m 即停） |
+| `ScanService.swift` | `LibraryScanner` 扫相册 + `MediaLibrary` 把扫描和匹配串起来 |
+| `Matcher.swift` | 时间 → 位置。停留段 / 前后插值 / 单侧最近点 → 置信度 |
+| `PlaceNameCache.swift` | 坐标反查地名，100m 网格缓存并落盘 |
+| `HomeView.swift` | 首页 |
+| `SelectView.swift` | 只读候选列表 + 详情 + 轨迹明细 |
+| `OnboardingView.swift` | 授权引导 |
+| `Permissions.swift` | 照片 / 定位授权状态 |
+
+---
+
+## 常见错误
+
+| 现象 | 怎么办 |
+|---|---|
+| `xcode-select: error: tool 'xcodebuild' requires Xcode` | `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` |
+| 手机上启动报 `profile has not been explicitly trusted` | 设置 → 通用 → VPN 与设备管理 → 开发者 App → 信任 |
+| 报 `Communication with Apple failed` / `no devices ... provisioning profile` | 用上面带 `-destination ... id=<UDID>` + `-allowProvisioningUpdates` 的命令行构建，会自动注册设备 |
+| 7 天后 App 打不开 | 免费签名的有效期是 7 天，重新 Run 一次覆盖安装即可（App 里的轨迹数据不会丢） |
+| `devicectl launch` 报 `Locked` | 手机锁屏了，解锁后再启动 |
+| 轨迹一直是 0 | 检查定位是不是「始终允许」；再带着手机走远一点（要真实的位移，超过 500m） |
+
+---
+
+## 轨迹数据在哪
+
+App 沙盒 `Library/Application Support/default.store`（SwiftData）。
+
+想清空重来：App 里首页 →「看轨迹明细」→ 右上角「清空」。

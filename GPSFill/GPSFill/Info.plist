@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>补位</string>
+	<string>万能GPS补全</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,11 +23,16 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>补位需要在后台记录你的位置轨迹，之后按拍摄时间把位置补到你导入的照片和视频上。位置数据只保存在本机，不会上传。</string>
+	<string>万能GPS补全需要在后台记录你走过的位置，之后按拍摄时间把地点补到缺位置的照片和视频上。位置只存在本机，不会上传。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>补位需要获取当前位置，用来记录轨迹并给照片和视频补上拍摄地点。</string>
+	<string>万能GPS补全需要用当前位置记录轨迹，并给照片和视频补上拍摄地点。</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>PreciseFix</key>
+		<string>需要精确位置才能给照片补上准确的地点。</string>
+	</dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>补位需要读取你的照片库，找出缺位置的照片和视频，并把位置写回去。</string>
+	<string>万能GPS补全需要读取照片库，找出缺位置的照片和视频，并把地点写回到相册信息里。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
