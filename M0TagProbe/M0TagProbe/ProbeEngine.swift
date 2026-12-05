@@ -311,6 +311,106 @@ final class ProbeEngine: ObservableObject {
         }
     }
 
+    // MARK: 导出路径探针
+    // 目的：分辨「数据库层写入」到底会不会跟着各种导出路径进到文件里。
+    // A = PHAssetResourceManager（原始资源，M0 一开始用的）
+    // C = requestExportSession（相册分享走的就是这条路）
+
+    func runExportProbe() async {
+        log("=== 导出路径探针 ===")
+        await requestPhotoAccess()
+
+        let opts = PHFetchOptions()
+        opts.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        opts.fetchLimit = 50
+
+        var candidates: [PHAsset] = []
+        PHAsset.fetchAssets(with: .video, options: opts).enumerateObjects { asset, _, _ in
+            if asset.location != nil { candidates.append(asset) }
+        }
+        guard !candidates.isEmpty else {
+            log("相册里没有「带数据库位置」的视频，先用第 3 步写一个再来", kind: .warn)
+            return
+        }
+
+        // 关键：必须挑「数据库有位置、但文件本身没 GPS」的样本，否则测不出东西
+        var target: PHAsset?
+        var originalURL: URL?
+        for asset in candidates {
+            guard let url = try? await Self.exportOriginal(asset) else { continue }
+            if await Self.videoLocationString(url) == nil {
+                target = asset
+                originalURL = url
+                break
+            }
+        }
+
+        guard let video = target, let original = originalURL else {
+            log("没找到符合条件的样本（文件无 GPS + 数据库有位置）", kind: .warn)
+            return
+        }
+
+        let name = PHAssetResource.assetResources(for: video).first?.originalFilename ?? "?"
+        log("目标视频：\(name)")
+        log("数据库位置：\(Self.coordText(video.location))")
+
+        let gpsA = await Self.videoLocationString(original) ?? "无"
+        log("A. PHAssetResourceManager（原始资源）→ \(gpsA)", kind: gpsA == "无" ? .warn : .ok)
+
+        do {
+            let url = try await Self.exportViaSession(video)
+            let gpsC = await Self.videoLocationString(url) ?? "无"
+            log("C. requestExportSession(.current) → \(gpsC)", kind: gpsC == "无" ? .warn : .ok)
+        } catch {
+            log("C. requestExportSession 失败：\(error.localizedDescription)", kind: .fail)
+        }
+
+        log("=== 探针结束 ===")
+    }
+
+    /// 模拟相册分享的导出路径
+    private static func exportViaSession(_ asset: PHAsset) async throws -> URL {
+        let options = PHVideoRequestOptions()
+        options.isNetworkAccessAllowed = true
+        options.version = .current
+        options.deliveryMode = .highQualityFormat
+
+        let session: AVAssetExportSession = try await withCheckedThrowingContinuation { cont in
+            PHImageManager.default().requestExportSession(
+                forVideo: asset,
+                options: options,
+                exportPreset: AVAssetExportPresetPassthrough
+            ) { session, _ in
+                if let session {
+                    cont.resume(returning: session)
+                } else {
+                    cont.resume(throwing: NSError(domain: "M0", code: 50, userInfo: [
+                        NSLocalizedDescriptionKey: "拿不到导出会话"
+                    ]))
+                }
+            }
+        }
+
+        let output = try newOutputURL(named: "session_\(UUID().uuidString).mov")
+        try? FileManager.default.removeItem(at: output)
+        session.outputURL = output
+        session.outputFileType = .mov
+
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            session.exportAsynchronously {
+                cont.resume()
+            }
+        }
+
+        guard session.status == .completed else {
+            let reason = session.error?.localizedDescription ?? "状态 \(session.status.rawValue)"
+            throw NSError(domain: "M0", code: 51, userInfo: [
+                NSLocalizedDescriptionKey: "导出失败：\(reason)"
+            ])
+        }
+        return output
+    }
+
     // MARK: 文件层实验（把 GPS 写进文件本身）
 
     func runFileLayerProbe() async {

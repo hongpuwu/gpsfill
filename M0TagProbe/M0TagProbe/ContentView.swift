@@ -39,6 +39,9 @@ struct ContentView: View {
                 if CommandLine.arguments.contains("-checklatest") {
                     await engine.reportLatest()
                 }
+                if CommandLine.arguments.contains("-exportprobe") || CommandLine.arguments.contains("exportprobe") {
+                    await engine.runExportProbe()
+                }
             }
         }
     }
