@@ -22,12 +22,22 @@ struct SelectView: View {
 
     @State private var selected: Set<String> = []
     @State private var didAutoSelect = false
+    /// 「没轨迹」列表的日期筛选；nil = 全部时间
+    @State private var dateRange: ClosedRange<Date>?
+    @State private var showingDateRange = false
     @State private var detail: MediaRow?
     @State private var pickingPlace = false
     @State private var toast: Toast?
 
     private var rows: [MediaRow] {
-        mode == .locatable ? library.locatable : library.unmatched
+        switch mode {
+        case .locatable:
+            return library.locatable
+        case .unmatched:
+            // 历史补漏：不受首页扫描范围影响，永远看全库，再按日期收窄
+            guard let range = dateRange else { return library.allUnmatched }
+            return library.allUnmatched.filter { range.contains($0.date) }
+        }
     }
 
     private var sections: [(day: Date, rows: [MediaRow])] {
@@ -82,6 +92,13 @@ struct SelectView: View {
         .animation(.easeInOut(duration: 0.2), value: toast?.text)
         .sheet(item: $detail) { row in
             MediaDetailView(row: row)
+        }
+        .sheet(isPresented: $showingDateRange) {
+            DateRangeSheet(initialRange: dateRange,
+                           candidates: library.allUnmatched) { picked in
+                dateRange = picked
+                selected.removeAll()
+            }
         }
         .sheet(isPresented: $pickingPlace) {
             PlacePickerView(initialCenter: library.latestAnchorCoordinate,
@@ -163,16 +180,51 @@ struct SelectView: View {
             }
             .padding(.top, 4)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("这些文件的拍摄时间里，App 没有记录过位置")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("知道它们是在哪拍的话，勾选后点「指定地点」，在搜索框打字或在地图上选。")
+
+                Button {
+                    showingDateRange = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "calendar")
+                        Text(dateRangeLabel)
+                            .lineLimit(1)
+                        Spacer()
+                        Text("\(rows.count) 个文件")
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .font(.subheadline)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+
+                if dateRange != nil {
+                    Button("清除日期筛选") {
+                        dateRange = nil
+                    }
+                    .font(.caption)
+                }
+
+                Text("挑一批同一次出行的文件，勾上后点「指定地点」，在搜索框打字或在地图上选。")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var dateRangeLabel: String {
+        guard let range = dateRange else { return "全部时间" }
+        let style = Date.FormatStyle.dateTime.year().month().day()
+        return "\(range.lowerBound.formatted(style)) - \(range.upperBound.formatted(style))"
     }
 
     private func countPill(color: Color, value: Int, label: String) -> some View {
@@ -721,5 +773,156 @@ struct TrackLogView: View {
         try? context.save()
         anchors = []
         recorder.refreshStats()
+    }
+}
+
+// MARK: - 日期范围筛选
+
+/// 历史文件动辄几千个、跨好几年。先按日期收窄到「某一次出行」，
+/// 再勾选、再指定地点，才不会变成把三年照片都塞进同一个地方。
+struct DateRangeSheet: View {
+
+    let candidates: [MediaRow]
+    let onApply: (ClosedRange<Date>?) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var from: Date
+    @State private var to: Date
+    private let bounds: ClosedRange<Date>
+
+    private struct Preset: Identifiable {
+        let id = UUID()
+        let title: String
+        let days: Int
+    }
+
+    private let presets = [
+        Preset(title: "最近 7 天", days: 7),
+        Preset(title: "最近 30 天", days: 30),
+        Preset(title: "最近 3 个月", days: 90)
+    ]
+
+    init(initialRange: ClosedRange<Date>?,
+         candidates: [MediaRow],
+         onApply: @escaping (ClosedRange<Date>?) -> Void) {
+        self.candidates = candidates
+        self.onApply = onApply
+
+        let dates = candidates.map(\.date).filter { $0 > .distantPast }
+        let earliest = dates.min() ?? Date()
+        let latest = dates.max() ?? Date()
+        let upper = max(latest, earliest.addingTimeInterval(86_400))
+        self.bounds = earliest...upper
+
+        if let initialRange {
+            _from = State(initialValue: max(initialRange.lowerBound, earliest))
+            _to = State(initialValue: min(initialRange.upperBound, upper))
+        } else {
+            let start = Calendar.current.date(byAdding: .day, value: -30, to: latest) ?? earliest
+            _from = State(initialValue: max(start, earliest))
+            _to = State(initialValue: latest)
+        }
+    }
+
+    // MARK: - 计算
+
+    /// 把 from/to 对齐到「整天」，避免早上拍的被 00:00 切掉
+    private func dayRange(_ start: Date, _ end: Date) -> ClosedRange<Date> {
+        let calendar = Calendar.current
+        let lower = calendar.startOfDay(for: min(start, end))
+        let upperDay = calendar.startOfDay(for: max(start, end))
+        let upper = calendar.date(byAdding: .day, value: 1, to: upperDay)?.addingTimeInterval(-1) ?? upperDay
+        return lower...upper
+    }
+
+    private var currentRange: ClosedRange<Date> {
+        dayRange(from, to)
+    }
+
+    private func count(in range: ClosedRange<Date>) -> Int {
+        candidates.filter { range.contains($0.date) }.count
+    }
+
+    private var matchedCount: Int { count(in: currentRange) }
+
+    private func presetRange(_ preset: Preset) -> ClosedRange<Date> {
+        let end = bounds.upperBound
+        let start = Calendar.current.date(byAdding: .day, value: -preset.days, to: end) ?? bounds.lowerBound
+        return dayRange(max(start, bounds.lowerBound), end)
+    }
+
+    // MARK: - 界面
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    DatePicker("从", selection: $from, in: bounds.lowerBound...max(bounds.lowerBound, to),
+                               displayedComponents: .date)
+                    DatePicker("到", selection: $to, in: min(from, to)...bounds.upperBound,
+                               displayedComponents: .date)
+                } header: {
+                    Text("日期范围")
+                } footer: {
+                    Text("这些没轨迹的文件，拍摄时间从 \(spanText)。")
+                }
+
+                Section("快速选") {
+                    ForEach(presets) { preset in
+                        let range = presetRange(preset)
+                        Button {
+                            from = range.lowerBound
+                            to = range.upperBound
+                        } label: {
+                            HStack {
+                                Text(preset.title)
+                                Spacer()
+                                Text("\(count(in: range)) 个")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .disabled(count(in: range) == 0)
+                    }
+                }
+
+                Section {
+                    HStack {
+                        Text("这个范围里")
+                        Spacer()
+                        Text("\(matchedCount) 个文件")
+                            .fontWeight(.semibold)
+                    }
+                    if matchedCount == 0 {
+                        Text("这几天没有没轨迹的文件，换个范围。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle("按日期筛选")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("应用") {
+                        onApply(matchedCount == candidates.count ? nil : currentRange)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(matchedCount == 0)
+                }
+            }
+        }
+    }
+
+    private var spanText: String {
+        let dates = candidates.map(\.date).filter { $0 > .distantPast }
+        guard let first = dates.min(), let last = dates.max() else { return "空" }
+        let style = Date.FormatStyle.dateTime.year().month().day()
+        return "\(first.formatted(style)) 到 \(last.formatted(style))"
     }
 }

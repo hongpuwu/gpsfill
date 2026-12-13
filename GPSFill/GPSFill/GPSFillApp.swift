@@ -128,6 +128,13 @@ extension RootView {
                 HistoryView()
             case "place":
                 PlacePickerView(initialCenter: nil, count: 12) { _ in }
+            case "daterange":
+                // 等扫描完再建，否则候选是空的
+                if library.allUnmatched.isEmpty {
+                    ProgressView("扫描中…")
+                } else {
+                    DateRangeSheet(initialRange: nil, candidates: library.allUnmatched) { _ in }
+                }
             default:
                 SelectView(mode: .locatable)
             }

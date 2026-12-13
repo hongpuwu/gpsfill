@@ -110,6 +110,8 @@ final class MediaLibrary: ObservableObject {
     @Published private(set) var locatable: [MediaRow] = []
     /// 当前范围内没有轨迹的
     @Published private(set) var unmatched: [MediaRow] = []
+    /// 全库没有轨迹的（历史补漏用，不受扫描范围影响）
+    @Published private(set) var allUnmatched: [MediaRow] = []
     /// 全库里没有轨迹的总数（首页用）
     @Published private(set) var unmatchedAllCount = 0
     @Published private(set) var isWorking = false
@@ -179,7 +181,8 @@ final class MediaLibrary: ObservableObject {
             MediaRow(item: $0, match: matcher.match($0.creationDate ?? .distantPast))
         }
 
-        unmatchedAllCount = allRows.filter { $0.match.confidence == .none }.count
+        allUnmatched = allRows.filter { $0.match.confidence == .none }
+        unmatchedAllCount = allUnmatched.count
 
         applyRange(rows: allRows)
         anchorSummary = AnchorSummary(points: points)
