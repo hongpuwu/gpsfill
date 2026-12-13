@@ -19,4 +19,4 @@ xcuserdata/
 *.orig
 
 # 设计/临时工作目录（含 headless Chrome 临时配置，绝不入库）
-design/.chrome-tmp/
+design/
