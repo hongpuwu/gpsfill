@@ -13,7 +13,6 @@ struct SettingsView: View {
     @State private var showTrackLog = false
     @State private var showClearConfirm = false
     @State private var showPrivacy = false
-    @State private var showPreciseAlert = false
     @State private var showMailAlert = false
 
     var body: some View {
@@ -61,9 +60,6 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: recorder.mode) { _, mode in
-                        if mode == .precise { showPreciseAlert = true }
-                    }
 
                     Text(recorder.mode.detail)
                         .font(.footnote)
@@ -170,12 +166,6 @@ struct SettingsView: View {
             .sheet(isPresented: $showPrivacy) {
                 PrivacyPolicyView()
             }
-            .alert("高精度模式会一直开 GPS", isPresented: $showPreciseAlert) {
-                Button("知道了", role: .cancel) {}
-                Button("切回标准") { recorder.mode = .standard }
-            } message: {
-                Text("状态栏会一直显示定位箭头，耗电明显增加。")
-            }
             .alert("没找到可用的邮件 App", isPresented: $showMailAlert) {
                 Button("复制邮箱地址") { FeedbackMail.copyAddress() }
                 Button("好", role: .cancel) {}
@@ -206,7 +196,7 @@ struct SettingsView: View {
         case .standard:
             return String(localized: "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。每次最多补 6 秒高精度定位，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。")
         case .precise:
-            return String(localized: "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。")
+            return String(localized: "持续记录轨迹，状态栏会一直显示定位箭头。适合需要更精确位置的时候短暂使用，用完切回「标准」即可。")
         }
     }
 

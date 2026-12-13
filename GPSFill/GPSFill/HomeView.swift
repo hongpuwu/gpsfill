@@ -9,7 +9,7 @@ struct HomeView: View {
 
     @State private var showTrackLog = false
     @State private var showSettings = false
-    @State private var showPreciseAlert = false
+    @State private var showPreciseNote = false
 
     var body: some View {
         NavigationStack {
@@ -54,12 +54,6 @@ struct HomeView: View {
             }
             .refreshable {
                 await library.refresh(force: true)
-            }
-            .alert("高精度模式会一直开 GPS", isPresented: $showPreciseAlert) {
-                Button("知道了", role: .cancel) {}
-                Button("切回标准") { recorder.mode = .standard }
-            } message: {
-                Text("状态栏会一直显示定位箭头，耗电明显增加。适合短时间内密集记录，日常用「标准」就够。")
             }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
@@ -526,12 +520,34 @@ struct HomeView: View {
             }
             .pickerStyle(.segmented)
             .onChange(of: recorder.mode) { _, mode in
-                if mode == .precise { showPreciseAlert = true }
+                guard mode == .precise else {
+                    withAnimation(.easeOut(duration: 0.2)) { showPreciseNote = false }
+                    return
+                }
+                // 只轻轻提一句，不用弹窗打断，也不强调耗电
+                withAnimation(.easeIn(duration: 0.2)) { showPreciseNote = true }
+                Task {
+                    try? await Task.sleep(nanoseconds: 4_000_000_000)
+                    withAnimation(.easeOut(duration: 0.3)) { showPreciseNote = false }
+                }
             }
 
             Text(recorder.mode.detail)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            if showPreciseNote {
+                HStack(spacing: 6) {
+                    Image(systemName: "location.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Color.accentColor)
+                    Text("高精度已开启，状态栏会显示定位箭头")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .transition(.opacity)
+            }
 
             if recorder.isFixing {
                 HStack(spacing: 6) {

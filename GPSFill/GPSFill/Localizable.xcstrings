@@ -2385,18 +2385,18 @@
         }
       }
     },
-    "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。": {
+    "持续记录轨迹，状态栏会一直显示定位箭头。适合需要更精确位置的时候短暂使用，用完切回「标准」即可。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location stays on continuously and the arrow stays in the status bar, which costs noticeable battery. In exchange you get a denser, more precise track — best for short sessions, then switch back to Standard."
+            "value": "Keeps recording continuously and leaves the location arrow in the status bar. Best for short sessions that need more precision — switch back to Standard when you're done."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。"
+            "value": "持续记录轨迹，状态栏会一直显示定位箭头。适合需要更精确位置的时候短暂使用，用完切回「标准」即可。"
           }
         }
       }
@@ -4829,6 +4829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "高精度"
+          }
+        }
+      }
+    },
+    "高精度已开启，状态栏会显示定位箭头": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High accuracy is on — the location arrow stays in the status bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高精度已开启，状态栏会显示定位箭头"
           }
         }
       }
