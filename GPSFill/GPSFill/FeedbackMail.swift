@@ -10,7 +10,7 @@ enum FeedbackMail {
     /// 收反馈的邮箱。
     static let address = "hpuwu@163.com"
 
-    static let subject = "万能GPS补全 反馈"
+    static var subject: String { String(localized: "\(appName) 反馈") }
 
     /// 打开系统邮件 App，正文和诊断信息已经填好。
     /// 设备上没有可用的邮件 App 时回调 `onFailure`（调用方负责提示用户复制地址）。
@@ -44,11 +44,11 @@ enum FeedbackMail {
     /// 邮件正文：上面留空给用户写，下面是可以删掉的诊断信息。
     static func body(context: [String: String]) -> String {
         var lines = ["", "", ""]
-        lines.append("—— 下面这些能帮我定位问题，不介意的话留着 ——")
-        lines.append("App: 万能GPS补全 \(version) (\(build))")
-        lines.append("iOS: \(UIDevice.current.systemVersion)")
-        lines.append("机型: \(modelIdentifier)")
-        lines.append("区域: \(Locale.current.identifier)")
+        lines.append(String(localized: "—— 下面这些能帮我定位问题，不介意的话留着 ——"))
+        lines.append(String(localized: "App: \(appName) \(version) (\(build))"))
+        lines.append(String(localized: "iOS: \(UIDevice.current.systemVersion)"))
+        lines.append(String(localized: "机型: \(modelIdentifier)"))
+        lines.append(String(localized: "区域: \(Locale.current.identifier)"))
         for key in context.keys.sorted() {
             if let value = context[key], !value.isEmpty {
                 lines.append("\(key): \(value)")
@@ -58,6 +58,11 @@ enum FeedbackMail {
     }
 
     // MARK: - 诊断信息
+
+    /// 本地化后的 App 名称（Info.plist 的 CFBundleDisplayName）。
+    static var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "GPS Fill"
+    }
 
     private static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"

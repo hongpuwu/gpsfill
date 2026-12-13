@@ -43,7 +43,9 @@ struct MediaRowView: View {
                     Circle()
                         .fill(confidenceColor)
                         .frame(width: 7, height: 7)
-                    Text(placeText ?? (row.match.hasPosition ? "查地名…" : "无轨迹"))
+                    Text(placeText ?? (row.match.hasPosition
+                                       ? String(localized: "查地名…")
+                                       : String(localized: "无轨迹")))
                         .font(.footnote)
                         .foregroundStyle(dimmed ? .tertiary : .secondary)
                         .lineLimit(1)
@@ -211,4 +213,3 @@ enum VideoLoader {
         }
     }
 }
-

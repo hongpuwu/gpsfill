@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support · GPS Fill</title>
+<meta name="description" content="Help and feedback for GPS Fill: common questions, troubleshooting, and how to reach the developer.">
+<link rel="canonical" href="https://hongpuwu.github.io/gpsfill/en/support.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://hongpuwu.github.io/gpsfill/support.html">
+<link rel="alternate" hreflang="en" href="https://hongpuwu.github.io/gpsfill/en/support.html">
+<link rel="icon" href="../assets/icon-180.png" sizes="180x180">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="./">
+      <img src="../assets/icon-180.png" alt="">
+      GPS Fill
+    </a>
+    <nav>
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html">Support</a>
+      <a href="../support.html" lang="zh-Hans">中文</a>
+    </nav>
+  </header>
+
+  <h1>Support</h1>
+  <p class="lead">This app is built by one person. If something's broken or you want a feature, email me — I usually reply within 2–3 days.</p>
+
+  <section>
+    <h2>Email</h2>
+    <p>There's an entry in the app too: <strong>Settings → About → Feedback</strong>. It fills in the version and device for you.</p>
+    <p style="margin:22px 0">
+      <a class="btn" href="mailto:hpuwu@163.com?subject=GPS%20Fill%20Feedback">Send feedback</a>
+    </p>
+    <p>Or copy the address:</p>
+    <p><span class="mail">hpuwu@163.com</span></p>
+  </section>
+
+  <section>
+    <h2>What makes a report easy to fix</h2>
+    <ul>
+      <li><strong>Device + iOS version</strong> (e.g. iPhone 17 / iOS 18.2)</li>
+      <li><strong>Where it went wrong</strong> (permissions / track / scanning / selecting / filling / undo)</li>
+      <li><strong>What you expected, what actually happened</strong></li>
+      <li>A screenshot or screen recording if you can, especially for errors or wrong counts</li>
+    </ul>
+    <p style="color:var(--muted);font-size:15px">
+      No need to attach originals or track files. The app uploads nothing on its own — everything in the email is written by you.
+    </p>
+  </section>
+
+  <h2 style="margin:40px 0 14px;font-size:21px">Common questions</h2>
+
+  <details>
+    <summary>The track is stuck at 0 — what now?</summary>
+    <div class="ans">
+      <p>First check that Location is set to <strong>Always</strong>. With “While Using”, the app stops recording as soon as you leave it, so the track stays nearly empty.</p>
+      <p>You also need to actually move: the system wakes the app after roughly <strong>500 m of movement</strong>, or when you arrive at or leave a frequent place. Stay home all day and the number won't budge.</p>
+      <p>The location arrow briefly appearing in the status bar is normal — that's a background wake-up.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>There are track points, but photos still don't get filled?</summary>
+    <div class="ans">
+      <p>Matching relies on the photo's capture time lining up with the track. These cases won't match:</p>
+      <ul>
+        <li>The app wasn't recording when the photo was taken (not installed, not allowed, phone off)</li>
+        <li>The photo already has a location — it's skipped on purpose, not missed</li>
+        <li>The photo sits under “no track” and needs a place set by hand</li>
+        <li>The photo is in iCloud but not downloaded locally, so it can't be scanned</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>I filled a place in, but the Photos app doesn't show it</summary>
+    <div class="ans">
+      <p>Open the photo, swipe up, and the map appears in the info panel.</p>
+      <p>If iCloud Photos is on, give it a moment to sync; other devices on the same account take a little longer.</p>
+      <p>The write touches the location field in the library database, <strong>not the file itself</strong>. So if you AirDrop the photo out or export it via Files, the location won't travel with it — that's deliberate.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Will photos that already have GPS be overwritten?</summary>
+    <div class="ans">
+      <p>Never. The test is simply “does this already have a location” — those are skipped, and there's no override switch.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>I filled in the wrong place — how do I undo?</summary>
+    <div class="ans">
+      <p>Right after filling, a “Filled N · Undo” bar appears at the bottom for <strong>8 seconds</strong>; tapping Undo reverts the whole batch.</p>
+      <p>Missed it? Open “Fill history” on the home screen and undo batch by batch. Before undoing, the app checks whether the location was changed since — if it was, it leaves it alone so it never wipes a place you set yourself.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Can the original files be damaged? Does quality drop?</summary>
+    <div class="ans">
+      <p>No. The app only writes the location field in the photo library database; the files are untouched.</p>
+      <p>So there's no quality loss, no full re-upload to iCloud, and no change to format or capture time.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>How do I handle photos taken before I installed the app?</summary>
+    <div class="ans">
+      <p>The track only starts the day you install the app, so older photos can never match. They show up under “no track”.</p>
+      <p>Open it, narrow the list with the date filter (say, the three days of one trip), select all, then use “Pick a place” — search for the name or drag the pin on the map — and fill the whole batch at once.</p>
+      <p>Work through it one period at a time. Selecting three years at once would pile every photo onto the same coordinate.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Does it drain the battery?</summary>
+    <div class="ans">
+      <p>In Standard mode each wake-up locates for at most 6 seconds and stops as soon as it reaches 60 m. Total GPS time is usually under 4 minutes a day.</p>
+      <p>Settings also offers “Precise”, but that keeps GPS running and uses noticeably more battery — most people don't need it.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>The location arrow never goes away</summary>
+    <div class="ans">
+      <p>Appearing for a few seconds and then vanishing is a normal background wake-up. If it stays on, you're probably in Precise mode — switch back to Standard in Settings.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Does my track move to a new phone?</summary>
+    <div class="ans">
+      <p>No. The track lives only on this phone — never uploaded, never synced. A new phone starts from scratch.</p>
+      <p>Places already written into your library are unaffected: that's the library's own data now, and it travels with iCloud Photos.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>How do I clear the data?</summary>
+    <div class="ans">
+      <p>Either place works: home → “View track details” → “Clear” in the top right, or Settings → Data → Clear track data.</p>
+      <p>Only track points are removed; places already written to your library are unaffected.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Does the app collect my data?</summary>
+    <div class="ans">
+      <p>No. No accounts, no server, no third-party SDKs, and neither location nor photos are uploaded. The App Privacy label is Data Not Collected.</p>
+      <p>The only network requests come from the map service built into iOS when it looks up a place name; the app itself doesn't log or upload them. Details in the <a href="privacy.html">privacy policy</a>.</p>
+    </div>
+  </details>
+
+  <footer>
+    <a href="./">Home</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="../support.html" lang="zh-Hans">中文版</a>
+    <a href="https://github.com/hongpuwu/gpsfill">GitHub</a>
+    <span>© 2026 GPS Fill</span>
+  </footer>
+
+</div>
+</body>
+</html>

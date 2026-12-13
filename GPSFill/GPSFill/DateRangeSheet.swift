@@ -23,9 +23,9 @@ struct DateRangeSheet: View {
     }
 
     private let presets = [
-        Preset(title: "最近 7 天", days: 7),
-        Preset(title: "最近 30 天", days: 30),
-        Preset(title: "最近 3 个月", days: 90)
+        Preset(title: String(localized: "最近 7 天"), days: 7),
+        Preset(title: String(localized: "最近 30 天"), days: 30),
+        Preset(title: String(localized: "最近 3 个月"), days: 90)
     ]
 
     init(initialRange: ClosedRange<Date>?,
@@ -146,8 +146,8 @@ struct DateRangeSheet: View {
 
     private var spanText: String {
         let valid = dates.filter { $0 > .distantPast }
-        guard let first = valid.min(), let last = valid.max() else { return "空" }
+        guard let first = valid.min(), let last = valid.max() else { return String(localized: "空") }
         let style = Date.FormatStyle.dateTime.year().month().day()
-        return "\(first.formatted(style)) 到 \(last.formatted(style))"
+        return String(localized: "\(first.formatted(style)) 到 \(last.formatted(style))")
     }
 }

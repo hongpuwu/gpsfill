@@ -151,10 +151,12 @@ final class TrackRecorder: NSObject, ObservableObject {
         timeoutTask = nil
 
         if isFixing {
-            manager.stopUpdatingLocation()
+            // 高精度模式本身就是连续更新：补定位结束后只把精度调回 10m，
+            // 不能停更新，否则要等下次切模式或重启才恢复。
             if mode == .precise {
                 manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             } else {
+                manager.stopUpdatingLocation()
                 manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
             }
         }

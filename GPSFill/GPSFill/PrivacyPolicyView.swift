@@ -74,7 +74,7 @@ struct PrivacyPolicyView: View {
         }
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -87,7 +87,7 @@ struct PrivacyPolicyView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    private func line(_ title: String, _ value: String) -> some View {
+    private func line(_ title: LocalizedStringKey, _ value: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(title)
                 .font(.footnote)
@@ -100,7 +100,7 @@ struct PrivacyPolicyView: View {
         }
     }
 
-    private func bullet(_ text: String) -> some View {
+    private func bullet(_ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text("·")
                 .font(.footnote)

@@ -111,7 +111,9 @@ struct SelectView: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(mode == .locatable ? "能补的" : "没轨迹的")
+        .navigationTitle(mode == .locatable
+                         ? String(localized: "能补的")
+                         : String(localized: "没轨迹的"))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             bottomBar
@@ -209,7 +211,9 @@ struct SelectView: View {
             Text(SelectView.dayTitle(day))
             Spacer()
             let allSelected = rows.allSatisfy { selected.contains($0.id) }
-            Button(allSelected ? "取消本天" : "全选本天") {
+            Button(allSelected
+                   ? String(localized: "取消本天")
+                   : String(localized: "全选本天")) {
                 if allSelected {
                     for row in rows { selected.remove(row.id) }
                 } else {
@@ -227,8 +231,8 @@ struct SelectView: View {
     private var header: some View {
         if mode == .locatable {
             HStack(spacing: 16) {
-                countPill(color: .green, value: library.matchInfo.high, label: "很可能")
-                countPill(color: .orange, value: library.matchInfo.medium, label: "可能")
+            countPill(color: .green, value: library.matchInfo.high, label: String(localized: "很可能"))
+            countPill(color: .orange, value: library.matchInfo.medium, label: String(localized: "可能"))
                 Spacer()
                 Text(library.range.longLabel)
                     .font(.footnote)
@@ -270,7 +274,7 @@ struct SelectView: View {
     }
 
     private var dateRangeLabel: String {
-        guard let range = dateRange else { return "全部时间" }
+        guard let range = dateRange else { return String(localized: "全部时间") }
         let style = Date.FormatStyle.dateTime.year().month().day()
         return "\(range.lowerBound.formatted(style)) - \(range.upperBound.formatted(style))"
     }
@@ -291,12 +295,14 @@ struct SelectView: View {
             Image(systemName: mode == .locatable ? "checkmark.circle" : "clock.badge.questionmark")
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
-            Text(mode == .locatable ? "这段时间没有能补的" : "这段时间没有缺位置的")
+            Text(mode == .locatable
+                 ? String(localized: "这段时间没有能补的")
+                 : String(localized: "这段时间没有缺位置的"))
                 .font(.headline)
                 .foregroundStyle(.secondary)
             Text(mode == .locatable
-                 ? "去拍点照片，或者切到更大的范围看看。"
-                 : "范围切到「全部」能看到全部历史遗留。")
+                 ? String(localized: "去拍点照片，或者切到更大的范围看看。")
+                 : String(localized: "范围切到「全部」能看到全部历史遗留。"))
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
@@ -319,7 +325,9 @@ struct SelectView: View {
                         selected = Set(rows.map(\.id))
                     }
                 } label: {
-                    Text(selected.count == rows.count && !rows.isEmpty ? "取消全选" : "全选")
+                    Text(selected.count == rows.count && !rows.isEmpty
+                         ? String(localized: "取消全选")
+                         : String(localized: "全选"))
                         .font(.footnote)
                 }
                 .buttonStyle(.bordered)
@@ -382,12 +390,12 @@ struct SelectView: View {
             return LocationWriter.Target(localIdentifier: row.id, latitude: lat, longitude: lon)
         }
         guard !targets.isEmpty else {
-            showToast(Toast(text: "选中的文件没有可用的轨迹建议", batchID: nil))
+            showToast(Toast(text: String(localized: "选中的文件没有可用的轨迹建议"), batchID: nil))
             return
         }
 
         let batch = await writer.apply(targets, source: .track)
-        await report(batch, prefix: "已补全")
+        await report(batch, prefix: String(localized: "已补全"))
     }
 
     // MARK: - 写入：指定地点
@@ -404,7 +412,9 @@ struct SelectView: View {
 
         let batch = await writer.apply(targets, source: .manualPlace)
         let count = batch?.count ?? 0
-        await report(batch, prefix: batch == nil ? "写入失败" : "已把 \(count) 个补到 \(picked.name)")
+        await report(batch, prefix: batch == nil
+                     ? String(localized: "写入失败")
+                     : String(localized: "已把 \(count) 个补到 \(picked.name)"))
     }
 
     /// 统一处理写入结果：全成功 / 部分成功 / 全失败
@@ -414,7 +424,7 @@ struct SelectView: View {
             library.handleWritten(ids: batch.itemIDs)
             if let warning = writer.lastError {
                 // 部分失败：告诉用户有几个没成，剩下的可以撤销
-                showToast(Toast(text: "\(prefix)（\(warning)）", batchID: batch.id))
+                showToast(Toast(text: String(localized: "\(prefix)（\(warning)）"), batchID: batch.id))
             } else {
                 showToast(Toast(text: prefix, batchID: batch.id))
             }
@@ -479,9 +489,8 @@ struct SelectView: View {
 
     static func dayTitle(_ day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "今天" }
-        if calendar.isDateInYesterday(day) { return "昨天" }
+        if calendar.isDateInToday(day) { return String(localized: "今天") }
+        if calendar.isDateInYesterday(day) { return String(localized: "昨天") }
         return day.formatted(.dateTime.month().day().weekday(.wide))
     }
 }
-

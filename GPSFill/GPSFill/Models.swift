@@ -18,11 +18,11 @@ enum AnchorSource: String, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .significantChange: return "轨迹"
-        case .visit: return "停留"
-        case .wakeFix: return "精确定位"
-        case .launch: return "打开时补"
-        case .manual: return "手动"
+        case .significantChange: return String(localized: "轨迹")
+        case .visit: return String(localized: "停留")
+        case .wakeFix: return String(localized: "精确定位")
+        case .launch: return String(localized: "打开时补")
+        case .manual: return String(localized: "手动")
         }
     }
 }
@@ -110,9 +110,9 @@ enum Confidence: String, Codable, Sendable, Comparable {
 
     var label: String {
         switch self {
-        case .high: return "很可能"
-        case .medium: return "可能"
-        case .none: return "无轨迹"
+        case .high: return String(localized: "很可能")
+        case .medium: return String(localized: "可能")
+        case .none: return String(localized: "无轨迹")
         }
     }
 
@@ -142,8 +142,8 @@ enum TagSource: String, Codable, Sendable {
 
     var label: String {
         switch self {
-        case .track: return "轨迹"
-        case .manualPlace: return "指定地点"
+        case .track: return String(localized: "轨迹")
+        case .manualPlace: return String(localized: "指定地点")
         }
     }
 
@@ -283,19 +283,19 @@ enum ScanRange: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .today: return "今天"
-        case .week: return "7 天"
-        case .month: return "30 天"
-        case .all: return "全部"
+        case .today: return String(localized: "今天")
+        case .week: return String(localized: "7 天")
+        case .month: return String(localized: "30 天")
+        case .all: return String(localized: "全部")
         }
     }
 
     var longLabel: String {
         switch self {
-        case .today: return "今天"
-        case .week: return "最近 7 天"
-        case .month: return "最近 30 天"
-        case .all: return "全部"
+        case .today: return String(localized: "今天")
+        case .week: return String(localized: "最近 7 天")
+        case .month: return String(localized: "最近 30 天")
+        case .all: return String(localized: "全部")
         }
     }
 
@@ -326,17 +326,17 @@ enum TrackMode: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .saver: return "省电"
-        case .standard: return "标准"
-        case .precise: return "高精度"
+        case .saver: return String(localized: "省电")
+        case .standard: return String(localized: "标准")
+        case .precise: return String(localized: "高精度")
         }
     }
 
     var detail: String {
         switch self {
-        case .saver: return "只收系统坐标，几乎不耗电"
-        case .standard: return "被唤醒时最多定 6 秒，1% 电量以内"
-        case .precise: return "连续定位，最准，但顶部会有蓝条"
+        case .saver: return String(localized: "只收系统坐标，几乎不耗电")
+        case .standard: return String(localized: "被唤醒时最多定 6 秒，1% 电量以内")
+        case .precise: return String(localized: "连续定位，最准，但顶部会有蓝条")
         }
     }
 }

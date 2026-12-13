@@ -22,6 +22,8 @@ iOS App。后台记录你走过的位置，你打开 App 勾选缺位置的照�
 
 ✅ 支持站已就位：https://hongpuwu.github.io/gpsfill/ （隐私政策 / 帮助 / 反馈）
 
+✅ 国际化：界面文案走 String Catalog，中英两套；权限说明和 App 名也是（英文名 `GPS Fill`）
+
 ⬜ 上架前还差：国内区 ICP 备案
 
 **能真正补了。** 写入只改相册数据库里的位置字段，照片和视频的文件本身一个字节都不动。
@@ -164,6 +166,8 @@ xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 | `SettingsView.swift` | 设置页 |
 | `PrivacyPolicyView.swift` | 应用内隐私政策 |
 | `PrivacyInfo.xcprivacy` | 隐私清单（不追踪、不收集，声明 UserDefaults） |
+| `Localizable.xcstrings` | 界面文案（zh-Hans 为源语言 + en），300+ 条 |
+| `InfoPlist.xcstrings` | 权限说明、App 显示名的英文版 |
 | `FeedbackMail.swift` | 「设置 → 反馈」：拼 `mailto:`，把版本、机型、权限状态填进草稿。App 不上传任何东西 |
 | `GPSFillTests/` | 单元测试：`Matcher`、`FrequentPlaces` |
 

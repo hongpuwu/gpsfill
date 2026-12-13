@@ -50,23 +50,23 @@ final class PermissionStore: ObservableObject {
 
     var photoStatusText: String {
         switch photoStatus {
-        case .notDetermined: return "未授权"
-        case .restricted: return "受系统限制"
-        case .denied: return "已拒绝"
-        case .authorized: return "完全访问"
-        case .limited: return "有限访问"
-        @unknown default: return "未知"
+        case .notDetermined: return String(localized: "未授权")
+        case .restricted: return String(localized: "受系统限制")
+        case .denied: return String(localized: "已拒绝")
+        case .authorized: return String(localized: "完全访问")
+        case .limited: return String(localized: "有限访问")
+        @unknown default: return String(localized: "未知")
         }
     }
 
     var locationStatusText: String {
         switch locationStatus {
-        case .notDetermined: return "未授权"
-        case .restricted: return "受系统限制"
-        case .denied: return "已拒绝"
-        case .authorizedAlways: return "始终允许"
-        case .authorizedWhenInUse: return "仅使用期间"
-        @unknown default: return "未知"
+        case .notDetermined: return String(localized: "未授权")
+        case .restricted: return String(localized: "受系统限制")
+        case .denied: return String(localized: "已拒绝")
+        case .authorizedAlways: return String(localized: "始终允许")
+        case .authorizedWhenInUse: return String(localized: "仅使用期间")
+        @unknown default: return String(localized: "未知")
         }
     }
 

@@ -30,7 +30,9 @@ struct MediaDetailView: View {
                     VStack(spacing: 6) {
                         Text(row.date.formatted(.dateTime.year().month().day().hour().minute()))
                             .font(.headline)
-                        Text(row.item.isVideo ? "视频 · \(row.item.kindLabel)" : "照片")
+                        Text(row.item.isVideo
+                             ? String(localized: "视频 · \(row.item.kindLabel)")
+                             : String(localized: "照片"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -62,9 +64,9 @@ struct MediaDetailView: View {
                                        source: .manualPlace)
         if let batch {
             library.handleWritten(ids: batch.itemIDs)
-            resultText = "已补到「\(picked.name)」"
+            resultText = String(localized: "已补到「\(picked.name)」")
         } else {
-            resultText = writer.lastError ?? "写入失败"
+            resultText = writer.lastError ?? String(localized: "写入失败")
         }
     }
 
@@ -85,21 +87,21 @@ struct MediaDetailView: View {
             }
 
             if let lat = row.match.latitude, let lon = row.match.longitude {
-                infoLine("地点", places.name(latitude: lat, longitude: lon) ?? "查地名…")
-                infoLine("坐标", String(format: "%.5f, %.5f", lat, lon))
+                infoLine(String(localized: "地点"), places.name(latitude: lat, longitude: lon) ?? String(localized: "查地名…"))
+                infoLine(String(localized: "坐标"), String(format: "%.5f, %.5f", lat, lon))
                     .task {
                         places.request(latitude: lat, longitude: lon)
                     }
             } else {
-                infoLine("地点", "没有可用的轨迹")
+                infoLine(String(localized: "地点"), String(localized: "没有可用的轨迹"))
             }
 
-            infoLine("依据", row.match.note)
+                infoLine(String(localized: "依据"), row.match.note)
 
             Button {
                 pickingPlace = true
             } label: {
-                Label("用指定地点补这张", systemImage: "mappin.and.ellipse")
+                Label(String(localized: "用指定地点补这张"), systemImage: "mappin.and.ellipse")
                     .font(.footnote.weight(.medium))
                     .frame(maxWidth: .infinity)
             }
@@ -137,4 +139,3 @@ struct MediaDetailView: View {
         }
     }
 }
-

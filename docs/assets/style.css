@@ -86,9 +86,23 @@ code {
 
 /* FAQ */
 details { background: var(--card); border-radius: 12px; margin-bottom: 10px; }
-details summary { cursor: pointer; padding: 16px 18px; font-weight: 600; font-size: 16px; list-style: none; }
+details summary {
+  cursor: pointer;
+  padding: 16px 44px 16px 18px;
+  font-weight: 600;
+  font-size: 16px;
+  list-style: none;
+  position: relative;
+}
 details summary::-webkit-details-marker { display: none; }
-details summary::after { content: "＋"; float: right; color: var(--muted); font-weight: 400; }
+details summary::after {
+  content: "＋";
+  position: absolute;
+  right: 18px;
+  top: 16px;
+  color: var(--muted);
+  font-weight: 400;
+}
 details[open] summary::after { content: "－"; }
 details .ans { padding: 0 18px 18px; color: var(--muted); font-size: 15px; line-height: 1.75; }
 details .ans p { margin: 0 0 8px; }

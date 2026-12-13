@@ -100,7 +100,7 @@ struct HistoryView: View {
     }
 
     private var dateRangeLabel: String {
-        guard let range = dateRange else { return "全部时间" }
+        guard let range = dateRange else { return String(localized: "全部时间") }
         let style = Date.FormatStyle.dateTime.year().month().day()
         return "\(range.lowerBound.formatted(style)) - \(range.upperBound.formatted(style))"
     }
@@ -159,9 +159,11 @@ struct HistoryView: View {
         pendingUndo = nil
         reload()
         await library.handleUndone(ids: ids)
-        var message = count > 0 ? "已撤销 \(count) 个" : (writer.lastError ?? "没有可撤销的记录")
+        var message = count > 0
+            ? String(localized: "已撤销 \(count) 个")
+            : (writer.lastError ?? String(localized: "没有可撤销的记录"))
         if let note = writer.lastUndoNote, count > 0 {
-            message += "（\(note)）"
+            message = String(localized: "\(message)（\(note)）")
         }
         resultMessage = message
     }
@@ -240,7 +242,7 @@ struct BatchDetailView: View {
 
                 HStack(spacing: 5) {
                     Circle().fill(Color.green).frame(width: 7, height: 7)
-                    Text(places.name(latitude: item.latitude, longitude: item.longitude) ?? "查地名…")
+                    Text(places.name(latitude: item.latitude, longitude: item.longitude) ?? String(localized: "查地名…"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

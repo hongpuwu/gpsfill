@@ -13,7 +13,9 @@ struct TrackLogView: View {
         case map
 
         var id: String { rawValue }
-        var label: String { self == .map ? "路线图" : "列表" }
+        var label: String {
+            self == .map ? String(localized: "路线图") : String(localized: "列表")
+        }
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -117,12 +119,12 @@ struct TrackLogView: View {
 
             if let first = ordered.first {
                 Annotation("", coordinate: first.coordinate) {
-                    endpoint(.green, label: "起点")
+            endpoint(.green, label: String(localized: "起点"))
                 }
             }
             if let last = ordered.last, ordered.count > 1 {
                 Annotation("", coordinate: last.coordinate) {
-                    endpoint(.red, label: "最近")
+            endpoint(.red, label: String(localized: "最近"))
                 }
             }
             if let last = ordered.last {
@@ -188,7 +190,7 @@ struct TrackLogView: View {
             .frame(width: 60, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(places.name(latitude: anchor.latitude, longitude: anchor.longitude) ?? "查地名…")
+            Text(places.name(latitude: anchor.latitude, longitude: anchor.longitude) ?? String(localized: "查地名…"))
                     .font(.footnote)
                     .lineLimit(1)
                 HStack(spacing: 6) {
@@ -276,10 +278,10 @@ struct TrackLogView: View {
     private var lastFixText: String {
         guard let date = anchors.first?.timestamp else { return "—" }
         let gap = Date().timeIntervalSince(date)
-        if gap < 60 { return "刚刚" }
-        if gap < 3600 { return "\(Int(gap / 60)) 分钟前" }
-        if gap < 86400 { return "\(Int(gap / 3600)) 小时前" }
-        return "\(Int(gap / 86400)) 天前"
+        if gap < 60 { return String(localized: "刚刚") }
+        if gap < 3600 { return String(localized: "\(Int(gap / 60)) 分钟前") }
+        if gap < 86400 { return String(localized: "\(Int(gap / 3600)) 小时前") }
+        return String(localized: "\(Int(gap / 86400)) 天前")
     }
 
     private struct DayGroup: Identifiable {
@@ -312,4 +314,3 @@ struct TrackLogView: View {
         recorder.refreshStats()
     }
 }
-

@@ -190,7 +190,7 @@ struct PlacePickerView: View {
             return name
         }
         places.request(latitude: place.latitude, longitude: place.longitude)
-        return "去过 \(place.days) 天的地方"
+        return String(localized: "去过 \(place.days) 天的地方")
     }
 
     // MARK: - 搜索
@@ -269,7 +269,7 @@ struct PlacePickerView: View {
                                 model.focus(on: item, camera: $camera)
                             } label: {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.name ?? "未命名地点")
+                    Text(item.name ?? String(localized: "未命名地点"))
                                         .font(.subheadline.weight(.medium))
                                         .foregroundStyle(.primary)
                                     if let subtitle = item.placemark.title, !subtitle.isEmpty {
@@ -292,7 +292,9 @@ struct PlacePickerView: View {
                 }
                 .frame(maxHeight: 280)
             } else {
-                Text(model.didSearch ? "没搜到，换个说法试试" : "没找到匹配的地点，按键盘搜索试试")
+                Text(model.didSearch
+                     ? String(localized: "没搜到，换个说法试试")
+                     : String(localized: "没找到匹配的地点，按键盘搜索试试"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -305,7 +307,7 @@ struct PlacePickerView: View {
         .shadow(radius: 4, y: 2)
     }
 
-    private func loadingRow(_ text: String) -> some View {
+    private func loadingRow(_ text: LocalizedStringKey) -> some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             Text(text).font(.footnote).foregroundStyle(.secondary)
@@ -401,7 +403,9 @@ struct PlacePickerView: View {
             } else {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(model.isResolving ? "正在认这个位置…" : "拖动地图，把准星对准目标位置")
+                    Text(model.isResolving
+                         ? String(localized: "正在认这个位置…")
+                         : String(localized: "拖动地图，把准星对准目标位置"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -528,7 +532,7 @@ final class PlacePickerModel: ObservableObject {
 
     private func apply(_ item: MKMapItem, camera: Binding<MapCameraPosition>) {
         let coordinate = item.placemark.coordinate
-        let name = item.name ?? "地图选点"
+        let name = item.name ?? String(localized: "地图选点")
         let address = item.placemark.title ?? ""
 
         // 记下来，免得地图一动又反查出另一个名字覆盖掉
@@ -632,7 +636,7 @@ final class PlacePickerModel: ObservableObject {
                 return
             }
 
-            let name = mark.name ?? mark.areasOfInterest?.first ?? mark.locality ?? "地图选点"
+            let name = mark.name ?? mark.areasOfInterest?.first ?? mark.locality ?? String(localized: "地图选点")
             let address = [
                 mark.administrativeArea,
                 mark.locality,
@@ -656,7 +660,7 @@ final class PlacePickerModel: ObservableObject {
 
     private func pickFallback(_ coordinate: CLLocationCoordinate2D) {
         picked = PickedPlace(name: String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude),
-                             address: "地图选点",
+                             address: String(localized: "地图选点"),
                              latitude: coordinate.latitude,
                              longitude: coordinate.longitude)
     }
@@ -686,4 +690,3 @@ private final class PlaceCompleterDelegate: NSObject, MKLocalSearchCompleterDele
         }
     }
 }
-

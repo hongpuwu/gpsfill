@@ -11,7 +11,7 @@ struct MatchResult: Sendable, Hashable {
     /// 依据，详情页展示用
     var note: String
 
-    static let none = MatchResult(confidence: .none, note: "附近没有轨迹")
+    static let none = MatchResult(confidence: .none, note: String(localized: "附近没有轨迹"))
 
     var hasPosition: Bool { latitude != nil && longitude != nil }
 
@@ -62,7 +62,7 @@ struct Matcher: Sendable {
                                latitude: stay.latitude,
                                longitude: stay.longitude,
                                radius: radius,
-                               note: "当时在这里停留了 \(Self.durationText(stay.duration))")
+                               note: String(localized: "当时在这里停留了 \(Self.durationText(stay.duration))"))
         }
 
         let before = indexBefore(date)
@@ -84,7 +84,7 @@ struct Matcher: Sendable {
                                    latitude: lat,
                                    longitude: lon,
                                    radius: radius,
-                                   note: "在两点之间，前后间隔 \(Self.durationText(gap))")
+                                   note: String(localized: "在两点之间，前后间隔 \(Self.durationText(gap))"))
             }
         }
 
@@ -97,7 +97,7 @@ struct Matcher: Sendable {
                                latitude: nearest.latitude,
                                longitude: nearest.longitude,
                                radius: nearest.horizontalAccuracy,
-                               note: "差 \(Int(delta.rounded())) 秒有记录")
+                               note: String(localized: "差 \(Int(delta.rounded())) 秒有记录"))
         }
 
         if delta <= Self.farGap {
@@ -105,11 +105,11 @@ struct Matcher: Sendable {
                                latitude: nearest.latitude,
                                longitude: nearest.longitude,
                                radius: nearest.horizontalAccuracy * 0.5,
-                               note: "差 \(Int((delta / 60).rounded())) 分钟有记录")
+                               note: String(localized: "差 \(Int((delta / 60).rounded())) 分钟有记录"))
         }
 
         return MatchResult(confidence: .none,
-                           note: "附近最近的记录也差了 \(Int((delta / 60).rounded())) 分钟")
+                           note: String(localized: "附近最近的记录也差了 \(Int((delta / 60).rounded())) 分钟"))
     }
 
     // MARK: - 索引
@@ -211,9 +211,11 @@ struct Matcher: Sendable {
 
     static func durationText(_ interval: TimeInterval) -> String {
         let minutes = Int(interval / 60)
-        if minutes < 60 { return "\(minutes) 分钟" }
+        if minutes < 60 { return String(localized: "\(minutes) 分钟") }
         let hours = minutes / 60
         let rest = minutes % 60
-        return rest == 0 ? "\(hours) 小时" : "\(hours) 小时 \(rest) 分钟"
+        return rest == 0
+            ? String(localized: "\(hours) 小时")
+            : String(localized: "\(hours) 小时 \(rest) 分钟")
     }
 }

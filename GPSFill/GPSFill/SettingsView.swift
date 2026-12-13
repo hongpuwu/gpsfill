@@ -23,29 +23,29 @@ struct SettingsView: View {
                 Section {
                     permissionRow(
                         icon: "photo.on.rectangle",
-                        title: "照片库",
+                        title: String(localized: "照片库"),
                         value: permissions.photoStatusText,
                         ok: permissions.photosFull,
-                        warning: permissions.photosFull ? nil : "只能处理「完全访问」下的文件",
+                        warning: permissions.photosFull ? nil : String(localized: "只能处理「完全访问」下的文件"),
                         action: { Task { await permissions.requestPhotosAccess() } }
                     )
 
                     permissionRow(
                         icon: "location.fill",
-                        title: "定位",
+                        title: String(localized: "定位"),
                         value: permissions.locationStatusText,
                         ok: permissions.hasAlwaysLocation,
-                        warning: permissions.hasAlwaysLocation ? nil : "关掉 App 就记不到轨迹",
+                        warning: permissions.hasAlwaysLocation ? nil : String(localized: "关掉 App 就记不到轨迹"),
                         action: { Task { await permissions.requestLocationAccess() } }
                     )
 
                     if !permissions.hasPreciseAccuracy {
                         permissionRow(
                             icon: "scope",
-                            title: "定位精度",
-                            value: "大致位置",
+                            title: String(localized: "定位精度"),
+                            value: String(localized: "大致位置"),
                             ok: false,
-                            warning: "补出来的地点会偏得比较多",
+                            warning: String(localized: "补出来的地点会偏得比较多"),
                             action: { permissions.requestTemporaryPreciseAccuracy() }
                         )
                     }
@@ -232,9 +232,9 @@ struct SettingsView: View {
 
     private func openFeedback() {
         let context = [
-            "照片权限": permissions.photoStatusText,
-            "定位权限": permissions.locationStatusText,
-            "已采集轨迹点": "\(recorder.anchorCount)",
+            String(localized: "照片权限"): permissions.photoStatusText,
+            String(localized: "定位权限"): permissions.locationStatusText,
+            String(localized: "已采集轨迹点"): "\(recorder.anchorCount)",
         ]
         FeedbackMail.open(context: context) { showMailAlert = true }
     }
@@ -253,9 +253,9 @@ struct SettingsView: View {
 
     private var storageText: String {
         switch Persistence.shared.state {
-        case .normal: return "本机数据库正常"
-        case .memoryOnly: return "临时模式，不会保存"
-        case .rebuilt: return "已重建，旧文件已备份"
+        case .normal: return String(localized: "本机数据库正常")
+        case .memoryOnly: return String(localized: "临时模式，不会保存")
+        case .rebuilt: return String(localized: "已重建，旧文件已备份")
         }
     }
 

@@ -76,7 +76,7 @@ final class LocationWriter: ObservableObject {
         }
 
         guard !pending.isEmpty else {
-            lastError = "这些文件的相册信息里已经有位置了，没有可写的。"
+            lastError = String(localized: "这些文件的相册信息里已经有位置了，没有可写的。")
             return nil
         }
 
@@ -103,12 +103,12 @@ final class LocationWriter: ObservableObject {
         }
 
         guard !written.isEmpty else {
-            lastError = "写入失败：\(firstError ?? "未知原因")"
+            lastError = String(localized: "写入失败：\(firstError ?? String(localized: "未知原因"))")
             return nil
         }
 
         if failedChunks > 0 {
-            lastError = "有 \(pending.count - written.count) 个没写成（\(firstError ?? "未知原因")），其余 \(written.count) 个已经补上了。"
+            lastError = String(localized: "有 \(pending.count - written.count) 个没写成（\(firstError ?? String(localized: "未知原因"))），其余 \(written.count) 个已经补上了。")
         }
 
         // 写成功才记账，撤销时按 batchID 回滚
@@ -183,7 +183,7 @@ final class LocationWriter: ObservableObject {
                     }
                 }
             } catch {
-                lastError = "撤销失败：\(error.localizedDescription)"
+                lastError = String(localized: "撤销失败：\(error.localizedDescription)")
                 return 0
             }
         }
@@ -198,9 +198,9 @@ final class LocationWriter: ObservableObject {
         }
 
         var notes: [String] = []
-        if changed > 0 { notes.append("有 \(changed) 个的位置后来被改过，没有动") }
-        if missing > 0 { notes.append("有 \(missing) 个已经不在相册里") }
-        lastUndoNote = notes.isEmpty ? nil : notes.joined(separator: "；")
+        if changed > 0 { notes.append(String(localized: "有 \(changed) 个的位置后来被改过，没有动")) }
+        if missing > 0 { notes.append(String(localized: "有 \(missing) 个已经不在相册里")) }
+        lastUndoNote = notes.isEmpty ? nil : notes.joined(separator: String(localized: "；"))
 
         return toClear.count
     }
@@ -221,7 +221,7 @@ final class LocationWriter: ObservableObject {
         )
         let ops = (try? context.fetch(descriptor)) ?? []
         guard let op = ops.first else {
-            lastError = "没有这条补全记录"
+            lastError = String(localized: "没有这条补全记录")
             return false
         }
 
@@ -229,13 +229,13 @@ final class LocationWriter: ObservableObject {
         guard let asset = assets.firstObject else {
             for op in ops { context.delete(op) }
             try? context.save()
-            lastUndoNote = "这张已经不在相册里了，记录已清理"
+            lastUndoNote = String(localized: "这张已经不在相册里了，记录已清理")
             return true
         }
 
         if let current = asset.location {
             guard isStillOurs(current, at: op) else {
-                lastError = "这个位置后来被改过，没有撤销"
+                lastError = String(localized: "这个位置后来被改过，没有撤销")
                 return false
             }
             do {
@@ -243,7 +243,7 @@ final class LocationWriter: ObservableObject {
                     PHAssetChangeRequest(for: asset).location = nil
                 }
             } catch {
-                lastError = "撤销失败：\(error.localizedDescription)"
+                lastError = String(localized: "撤销失败：\(error.localizedDescription)")
                 return false
             }
         }

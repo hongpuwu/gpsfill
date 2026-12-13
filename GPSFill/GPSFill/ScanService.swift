@@ -18,7 +18,7 @@ struct MediaItem: Identifiable, Hashable, Sendable {
             let seconds = Int(duration.rounded())
             return String(format: "%d:%02d", seconds / 60, seconds % 60)
         }
-        return "照片"
+        return String(localized: "照片")
     }
 }
 

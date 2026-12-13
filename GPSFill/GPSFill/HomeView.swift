@@ -127,14 +127,14 @@ struct HomeView: View {
         case .memoryOnly:
             StorageBanner(icon: "externaldrive.badge.exclamationmark",
                           tint: .red,
-                          title: "这次记的轨迹存不下来",
-                          message: "数据库打不开，App 退成了临时模式：能记能补，但重启之后轨迹就没了。已经补进相册的位置不受影响。")
+                          title: String(localized: "这次记的轨迹存不下来"),
+                          message: String(localized: "数据库打不开，App 退成了临时模式：能记能补，但重启之后轨迹就没了。已经补进相册的位置不受影响。"))
 
         case let .rebuilt(backupName):
             StorageBanner(icon: "externaldrive.badge.checkmark",
                           tint: .orange,
-                          title: "轨迹库已重建",
-                          message: "旧数据库读不了，已经原样备份成 \(backupName)，新建的库是空的。之前补进相册的位置不受影响。")
+                          title: String(localized: "轨迹库已重建"),
+                          message: String(localized: "旧数据库读不了，已经原样备份成 \(backupName)，新建的库是空的。之前补进相册的位置不受影响。"))
         }
     }
 
@@ -193,7 +193,7 @@ struct HomeView: View {
     // 现在拆成三层——能补的个数、把握程度、这几张长什么样。
 
     private var scopeTitle: String {
-        library.range == .all ? "整个相册" : library.range.longLabel
+        library.range == .all ? String(localized: "整个相册") : library.range.longLabel
     }
 
     private var heroCount: Int { library.locatable.count }
@@ -266,13 +266,13 @@ struct HomeView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     if library.matchInfo.high > 0 {
-                        legendRow(.green, "很可能", library.matchInfo.high)
+                        legendRow(.green, String(localized: "很可能"), library.matchInfo.high)
                     }
                     if library.matchInfo.medium > 0 {
-                        legendRow(.orange, "可能", library.matchInfo.medium)
+                        legendRow(.orange, String(localized: "可能"), library.matchInfo.medium)
                     }
                     if rangeNone > 0 {
-                        legendRow(Color(.systemGray2), "没轨迹", rangeNone)
+                        legendRow(Color(.systemGray2), String(localized: "没轨迹"), rangeNone)
                     }
                 }
                 .padding(.bottom, 6)
@@ -361,7 +361,9 @@ struct HomeView: View {
                 Image(systemName: "photo.stack")
                     .foregroundStyle(.secondary)
             }
-            Text(library.isWorking ? "正在扫相册…" : "还没扫描，下拉刷新试试")
+            Text(library.isWorking
+                 ? String(localized: "正在扫相册…")
+                 : String(localized: "还没扫描，下拉刷新试试"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
@@ -446,8 +448,8 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("已补全 \(total) 个")
                                 .font(.headline)
-                            Text(latest.map { "最近一批 \($0.batch.count) 个 · \(batchTimeText($0.batch.createdAt))" }
-                                 ?? "补全记录 · 可整批撤销")
+                Text(latest.map { String(localized: "最近一批 \($0.batch.count) 个 · \(batchTimeText($0.batch.createdAt))") }
+                     ?? String(localized: "补全记录 · 可整批撤销"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -475,7 +477,7 @@ struct HomeView: View {
 
     private func batchTimeText(_ date: Date) -> String {
         let day = Calendar.current.isDateInToday(date)
-            ? "今天"
+            ? String(localized: "今天")
             : date.formatted(.dateTime.month().day())
         return "\(day) \(date.formatted(date: .omitted, time: .shortened))"
     }
@@ -496,11 +498,11 @@ struct HomeView: View {
             }
 
             HStack(spacing: 0) {
-                metric(value: "\(recorder.todayCount)", label: "今天的点")
+                metric(value: "\(recorder.todayCount)", label: String(localized: "今天的点"))
                 Divider().frame(height: 28)
-                metric(value: "\(recorder.anchorCount)", label: "累计的点")
+                metric(value: "\(recorder.anchorCount)", label: String(localized: "累计的点"))
                 Divider().frame(height: 28)
-                metric(value: lastFixText, label: "最近一次")
+                metric(value: lastFixText, label: String(localized: "最近一次"))
             }
 
             Button {
@@ -547,10 +549,10 @@ struct HomeView: View {
     private var lastFixText: String {
         guard let date = recorder.lastAnchorDate else { return "—" }
         let gap = Date().timeIntervalSince(date)
-        if gap < 60 { return "刚刚" }
-        if gap < 3600 { return "\(Int(gap / 60)) 分前" }
-        if gap < 86400 { return "\(Int(gap / 3600)) 小时前" }
-        return "\(Int(gap / 86400)) 天前"
+        if gap < 60 { return String(localized: "刚刚") }
+        if gap < 3600 { return String(localized: "\(Int(gap / 60)) 分前") }
+        if gap < 86400 { return String(localized: "\(Int(gap / 3600)) 小时前") }
+        return String(localized: "\(Int(gap / 86400)) 天前")
     }
 
     private func metric(value: String, label: String) -> some View {
@@ -608,32 +610,32 @@ enum HomeAlert: String, Identifiable {
 
     var title: String {
         switch self {
-        case .locationOff: return "定位被关掉了"
-        case .locationWhenInUse: return "轨迹只在打开 App 时才记"
-        case .locationImprecise: return "定位只有「大致位置」"
-        case .photosLimited: return "只授权了部分照片"
+        case .locationOff: return String(localized: "定位被关掉了")
+        case .locationWhenInUse: return String(localized: "轨迹只在打开 App 时才记")
+        case .locationImprecise: return String(localized: "定位只有「大致位置」")
+        case .photosLimited: return String(localized: "只授权了部分照片")
         }
     }
 
     var message: String {
         switch self {
         case .locationOff:
-            return "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。"
+            return String(localized: "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。")
         case .locationWhenInUse:
-            return "现在是「使用期间」授权。一退出 App 就停止记录，那段时间拍的照片基本补不上位置。"
+            return String(localized: "现在是「使用期间」授权。一退出 App 就停止记录，那段时间拍的照片基本补不上位置。")
         case .locationImprecise:
-            return "精度只到公里级，补出来的位置可能差得挺远。打开「精确位置」才准。"
+            return String(localized: "精度只到公里级，补出来的位置可能差得挺远。打开「精确位置」才准。")
         case .photosLimited:
-            return "现在只看得到你选中的那几张，其他缺位置的文件根本不会出现。改成「完全访问」才能全部扫到。"
+            return String(localized: "现在只看得到你选中的那几张，其他缺位置的文件根本不会出现。改成「完全访问」才能全部扫到。")
         }
     }
 
     var actionTitle: String {
         switch self {
-        case .locationOff: return "去打开定位"
-        case .locationWhenInUse: return "去设置改成「始终允许」"
-        case .locationImprecise: return "临时开启精确位置"
-        case .photosLimited: return "去设置改成完全访问"
+        case .locationOff: return String(localized: "去打开定位")
+        case .locationWhenInUse: return String(localized: "去设置改成「始终允许」")
+        case .locationImprecise: return String(localized: "临时开启精确位置")
+        case .photosLimited: return String(localized: "去设置改成完全访问")
         }
     }
 }

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · GPS Fill</title>
+<meta name="description" content="GPS Fill privacy policy: location data stays on your own phone. Never uploaded, shared, or sold.">
+<link rel="canonical" href="https://hongpuwu.github.io/gpsfill/en/privacy.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://hongpuwu.github.io/gpsfill/privacy.html">
+<link rel="alternate" hreflang="en" href="https://hongpuwu.github.io/gpsfill/en/privacy.html">
+<link rel="icon" href="../assets/icon-180.png" sizes="180x180">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="./">
+      <img src="../assets/icon-180.png" alt="">
+      GPS Fill
+    </a>
+    <nav>
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html">Support</a>
+      <a href="../privacy.html" lang="zh-Hans">中文</a>
+    </nav>
+  </header>
+
+  <h1>Privacy Policy</h1>
+  <p class="lead">Last updated: 2026-12-13　·　Applies from version 1.0</p>
+
+  <section style="background:transparent;padding:0;margin:0 0 20px">
+    <p style="font-size:20px;font-weight:600;line-height:1.6">
+      Location data stays on your own phone. It is never uploaded, shared, or sold.
+    </p>
+  </section>
+
+  <section>
+    <h2>1. Location data</h2>
+    <p>GPS Fill records points as you move (the “track”), so it can match a place against the time a photo or video was taken.</p>
+    <table>
+      <tr><th>Item</th><th>Detail</th></tr>
+      <tr><td>Stored where</td><td>Only inside the app's sandbox on this device (<code>Application Support/default.store</code>)</td></tr>
+      <tr><td>Uploaded?</td><td><strong>No.</strong> There is no server, and no reporting code in the app.</td></tr>
+      <tr><td>Shared?</td><td><strong>No.</strong> Not provided to any third party.</td></tr>
+      <tr><td>Retention</td><td>Points older than 90 days are thinned to at most one every 30 minutes.</td></tr>
+      <tr><td>How to delete</td><td>In the app: Settings → Data → Clear track data. Deleted immediately.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>2. Photo library</h2>
+    <p>GPS Fill reads your photo library to find photos and videos that have no location, and writes the location back once you confirm.</p>
+    <table>
+      <tr><th>Item</th><th>Detail</th></tr>
+      <tr><td>Reads</td><td>Media type, capture date, whether a location exists, and thumbnails.</td></tr>
+      <tr><td>Writes</td><td><strong>Only the location field in the photo library database.</strong> The photo and video files themselves are not modified — not a single byte.</td></tr>
+      <tr><td>Uploaded?</td><td><strong>No.</strong> Thumbnails are rendered locally and never leave the device.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Place-name lookups (the only network requests)</h2>
+    <p>To turn coordinates into a name like “Hangzhou · Xihu”, or to search for a place, the app uses the map services built into iOS:</p>
+    <ul>
+      <li>Reverse geocoding: <code>CLGeocoder</code></li>
+      <li>Place search: <code>MKLocalSearch</code></li>
+    </ul>
+    <p>These requests send <strong>coordinates or search terms</strong> to Apple's map services (in mainland China the map data is provided by Amap). This happens at the operating-system level — <strong>the app itself does not collect, log, or upload any of it</strong>.</p>
+    <p>If you would rather make no network requests at all, turn off Wi-Fi and cellular and use the app offline: place names show up as coordinates like “30.25901, 120.13011”, and everything else works normally.</p>
+  </section>
+
+  <section>
+    <h2>4. What we don't do</h2>
+    <ul>
+      <li>No sign-up and no accounts</li>
+      <li>No account system and no user IDs</li>
+      <li>No device identifiers such as IDFA / IDFV</li>
+      <li>No third-party analytics, advertising, or crash-reporting SDKs</li>
+      <li>No silent changes to your library — every write needs your manual selection and confirmation</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5. Permissions</h2>
+    <table>
+      <tr><th>Permission</th><th>Why</th><th>If denied</th></tr>
+      <tr><td>Photos (Full Access)</td><td>Find photos and videos missing a location, and write the place back</td><td>Only the photos you allow are visible</td></tr>
+      <tr><td>Location (Always)</td><td>Record the track while the app is closed — otherwise there's nothing to match when you get home</td><td>Only records while the app is open, so the track is nearly empty</td></tr>
+      <tr><td>Background location</td><td>Same as above: the system wakes the app as you move to record a point</td><td>Same as above</td></tr>
+    </table>
+    <p>The app never keeps locating without your knowledge: each system wake-up locates for at most 6 seconds and stops as soon as accuracy is good enough.</p>
+  </section>
+
+  <section>
+    <h2>6. Feedback email</h2>
+    <p>The Feedback button in Settings only opens <strong>your own mail app</strong> with the recipient and version details filled in. The app itself sends and uploads nothing — whether it goes out is your decision, made in your mail app.</p>
+    <p>If you do send it, the email contains what you write, the app version, iOS version, device model, region, and the permission states and track-point count shown in Settings. It's used only to diagnose problems, kept until the issue is resolved, and you can ask for it to be deleted at any time.</p>
+  </section>
+
+  <section>
+    <h2>7. Children</h2>
+    <p>This app is not directed at children under 13, and it collects no personal information.</p>
+  </section>
+
+  <section>
+    <h2>8. Changes</h2>
+    <p>If this policy changes, the date at the top of this page is updated and the new version ships with the app.</p>
+  </section>
+
+  <section>
+    <h2>9. Contact</h2>
+    <p>Questions, deletion requests, or feature ideas — email me:</p>
+    <p><a class="mail" href="mailto:hpuwu@163.com?subject=GPS%20Fill%20Feedback">hpuwu@163.com</a></p>
+    <p>More answers on the <a href="support.html">support page</a>.</p>
+  </section>
+
+  <footer>
+    <a href="./">Home</a>
+    <a href="support.html">Support</a>
+    <a href="../privacy.html" lang="zh-Hans">中文版</a>
+    <a href="https://github.com/hongpuwu/gpsfill">GitHub</a>
+    <span>© 2026 GPS Fill</span>
+  </footer>
+
+</div>
+</body>
+</html>
