@@ -188,8 +188,6 @@ struct SelectView: View {
             .padding(.top, 4)
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                manualCallout
-
                 Button {
                     showingDateRange = true
                 } label: {
@@ -220,27 +218,6 @@ struct SelectView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    /// 没轨迹不等于补不了，得把「可以手动补」这条说清楚
-    private var manualCallout: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                Text("没有轨迹，也能补")
-                    .font(.subheadline.weight(.semibold))
-            }
-
-            Text("这些文件的拍摄时间附近，App 没记录到位置。勾选同一趟拍的文件，点下面「指定地点」，搜个地名或者在地图上拖准星，一次补一批。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var dateRangeLabel: String {
@@ -284,15 +261,6 @@ struct SelectView: View {
     private var bottomBar: some View {
         VStack(spacing: 0) {
             Divider()
-
-            if mode == .unmatched, selected.isEmpty, !rows.isEmpty {
-                Text("先勾选要补的文件，再点「指定地点」")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-            }
 
             HStack(spacing: 10) {
                 Button {
@@ -680,14 +648,6 @@ struct MediaDetailView: View {
             }
 
             infoLine("依据", row.match.note)
-
-            if row.match.confidence == .none {
-                Text("想补这个位置？关掉详情，在列表里勾上它和同一次拍的其它文件，点「指定地点」就能一起补。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
