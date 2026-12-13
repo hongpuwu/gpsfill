@@ -936,8 +936,9 @@ struct TrackLogView: View {
         }
         let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2,
                                             longitude: (minLon + maxLon) / 2)
-        let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.5, 0.004),
-                                    longitudeDelta: max((maxLon - minLon) * 1.5, 0.004))
+        // 轨迹范围很小时也留一点街道级上下文，别贴到看不出在哪
+        let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.6, 0.012),
+                                    longitudeDelta: max((maxLon - minLon) * 1.6, 0.012))
         return MKCoordinateRegion(center: center, span: span)
     }
 
