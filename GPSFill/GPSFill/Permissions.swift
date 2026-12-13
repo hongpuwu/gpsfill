@@ -17,7 +17,10 @@ final class PermissionStore: ObservableObject {
     private var pollTask: Task<Void, Never>?
 
     init() {
-        // 用户可能在系统设置里改过，进页面先读真实状态
+        // 用户可能在系统设置里改过，进页面先读真实状态。
+        // 照片状态也要在 init 里读：否则首帧 isReady 是 false，
+        // 已经授权过的用户会先闪一下引导页，首页权限提示也会晚一帧才对。
+        photoStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         locationStatus = locationManager.authorizationStatus
         accuracyAuthorization = locationManager.accuracyAuthorization
     }
@@ -86,32 +89,29 @@ final class PermissionStore: ObservableObject {
         isRequesting = true
         defer { isRequesting = false }
 
-        if locationManager.authorizationStatus == .notDetermined {
-            // 直接要 Always，系统会先弹 When In Use，再在后台时机升级
-            locationManager.requestAlwaysAuthorization()
-            await waitForLocationDecision()
-        }
+        let before = locationManager.authorizationStatus
 
-        // 已经是「使用期间」的，再要一次会走系统升级弹窗（部分机型直接进设置）
-        if locationManager.authorizationStatus == .authorizedWhenInUse {
+        switch before {
+        case .notDetermined, .authorizedWhenInUse:
+            // 第一次要会先给「使用期间」，已经是「使用期间」的再要一次会弹升级窗。
+            // 升级窗每个安装只弹一次，之后调用不会再有反应——所以必须等状态真的变了，
+            // 不能拿「状态不是 notDetermined」当已答复。
             locationManager.requestAlwaysAuthorization()
-            await waitForLocationDecision(timeout: 6)
+            await waitForLocationChange(before)
+        default:
+            break
         }
 
         locationStatus = locationManager.authorizationStatus
         accuracyAuthorization = locationManager.accuracyAuthorization
     }
 
-    private func waitForLocationDecision(timeout: Int = 24) async {
+    /// 等到状态和请求前不一样为止（最长约 6 秒）
+    private func waitForLocationChange(_ before: CLAuthorizationStatus, timeout: Int = 12) async {
         pollTask?.cancel()
         for _ in 0..<timeout {
             try? await Task.sleep(nanoseconds: 500_000_000)
-            let status = locationManager.authorizationStatus
-            if status != .notDetermined {
-                locationStatus = status
-                accuracyAuthorization = locationManager.accuracyAuthorization
-                return
-            }
+            if locationManager.authorizationStatus != before { return }
         }
     }
 

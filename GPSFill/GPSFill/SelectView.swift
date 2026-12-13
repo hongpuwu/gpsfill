@@ -16,6 +16,13 @@ struct SelectView: View {
 
     let mode: ListMode
 
+    /// 从首页那块「没轨迹」点进来时，把首页当前的扫描范围带下来，
+    /// 否则卡片上写着「今天的 2 个」、列表里却是全库几千个，对不上。
+    init(mode: ListMode, initialDateRange: ClosedRange<Date>? = nil) {
+        self.mode = mode
+        _dateRange = State(initialValue: initialDateRange)
+    }
+
     @EnvironmentObject private var library: MediaLibrary
     @EnvironmentObject private var places: PlaceNameCache
     @EnvironmentObject private var writer: LocationWriter

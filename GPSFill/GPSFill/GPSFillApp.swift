@@ -67,7 +67,16 @@ struct RootView: View {
             await permissions.refresh()
             recorder.refreshStats()
 
+            // 授权到手就把相册扫一遍，不依赖具体哪个页面出现
+            if permissions.isReady, !library.isScanned {
+                await library.refresh()
+            }
+        }
+        // 自检单独放一个 task：上面那个的 id 是 isReady，会先 false 后 true 跑两遍，
+        // 第一遍在写库中途被取消，会让 isWorking 卡住，自检就再也跑不成了
+        .task {
             #if DEBUG
+            await permissions.refresh()
             let logURL = URL.documentsDirectory.appending(path: "selftest.txt")
             switch ProcessInfo.processInfo.environment["GPSFILL_SELFTEST"] {
             case "1":
@@ -80,10 +89,6 @@ struct RootView: View {
                 break
             }
             #endif
-            // 授权到手就把相册扫一遍，不依赖具体哪个页面出现
-            if permissions.isReady, !library.isScanned {
-                await library.refresh()
-            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {

@@ -13,9 +13,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
+                    banners
                     rangePicker
-                    limitedBanner
                     heroCard
                     secondaryCards
                     historyCard
@@ -23,6 +23,9 @@ struct HomeView: View {
                     footer
                 }
                 .padding(16)
+                .animation(.easeInOut(duration: 0.22), value: permissions.locationStatus)
+                .animation(.easeInOut(duration: 0.22), value: permissions.accuracyAuthorization)
+                .animation(.easeInOut(duration: 0.22), value: permissions.photoStatus)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("万能GPS补全")
@@ -62,6 +65,85 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - 权限提醒
+    //
+    // 位置不是「始终允许」时，后台轨迹根本记不下来，
+    // 之后的照片会成片补不上。这不是设置页里一行小字能说清的，
+    // 所以放在首页最上面，并且直说后果。
+
+    private var alerts: [HomeAlert] {
+        var list: [HomeAlert] = []
+
+        switch permissions.locationStatus {
+        case .denied, .restricted:
+            list.append(.locationOff)
+        case .authorizedWhenInUse:
+            list.append(.locationWhenInUse)
+        default:
+            break
+        }
+
+        // 「大致位置」和授权级别是两回事，可以同时有问题
+        if permissions.locationOK, !permissions.hasPreciseAccuracy {
+            list.append(.locationImprecise)
+        }
+
+        if permissions.photoStatus == .limited { list.append(.photosLimited) }
+
+        return list
+    }
+
+    @ViewBuilder
+    private var banners: some View {
+        let list = alerts
+        if let first = list.first {
+            PermissionBanner(alert: first) {
+                handle(first)
+            }
+        }
+        ForEach(Array(list.dropFirst())) { alert in
+            compactNotice(alert)
+        }
+    }
+
+    private func compactNotice(_ alert: HomeAlert) -> some View {
+        Button {
+            handle(alert)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: alert.icon)
+                    .font(.footnote)
+                    .foregroundStyle(alert.tint)
+                Text(alert.title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                Text("去处理")
+                    .font(.caption)
+                    .foregroundStyle(alert.tint)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(alert.tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func handle(_ alert: HomeAlert) {
+        switch alert {
+        // 升级成「始终允许」没法可靠地靠系统弹窗（每个安装只弹一次），
+        // 所以这里直接进设置，一步到位，不做「点了没反应」的按钮
+        case .locationOff, .locationWhenInUse, .photosLimited:
+            permissions.openSettings()
+        case .locationImprecise:
+            permissions.requestTemporaryPreciseAccuracy()
+        }
+    }
+
     // MARK: - 扫描范围
 
     private var rangePicker: some View {
@@ -73,102 +155,218 @@ struct HomeView: View {
         .pickerStyle(.segmented)
     }
 
-    // MARK: - 有限照片权限
+    // MARK: - 主卡片
+    //
+    // 只放一个大数字没什么信息量：用户看不出来「这些能不能补上」「还差多少」。
+    // 现在拆成三层——能补的个数、把握程度、这几张长什么样。
+
+    private var scopeTitle: String {
+        library.range == .all ? "整个相册" : library.range.longLabel
+    }
+
+    private var heroCount: Int { library.locatable.count }
+    private var rangeTotal: Int { library.matchInfo.total }
+    private var rangeNone: Int { library.matchInfo.none }
+
+    /// 「没轨迹」入口要和首页范围一致
+    private var heroUnmatchedRange: ClosedRange<Date>? {
+        guard let start = library.range.startDate() else { return nil }
+        return start...Date()
+    }
 
     @ViewBuilder
-    private var limitedBanner: some View {
-        if permissions.photoStatus == .limited {
-            Button {
-                permissions.openSettings()
+    private var heroCard: some View {
+        if !library.isScanned {
+            heroPlaceholder
+        } else if heroCount == 0 && rangeNone == 0 {
+            heroAllClear
+        } else if heroCount == 0 {
+            NavigationLink {
+                SelectView(mode: .unmatched, initialDateRange: heroUnmatchedRange)
             } label: {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("只授权了部分照片")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text("现在只能看到你选中的那几张。改成「完全访问」，才能看到全部缺位置的文件。")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 4)
-                    Text("去设置")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Color.accentColor)
-                }
-                .padding(14)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                heroNoTrack
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink {
+                SelectView(mode: .locatable)
+            } label: {
+                heroFilled
             }
             .buttonStyle(.plain)
         }
     }
 
-    // MARK: - 主卡片
-
-    private var heroCard: some View {
-        NavigationLink {
-            SelectView(mode: .locatable)
-        } label: {
-            VStack(spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(library.isScanned ? "\(library.locatable.count)" : "—")
-                        .font(.system(size: 68, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText())
-                    Text("个")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-
-                Text("\(library.range.longLabel)能补到位置的")
-                    .font(.headline)
+    /// 有能自动补的
+    private var heroFilled: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 5) {
+                Text(scopeTitle)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
-
-                if library.isWorking {
-                    ProgressView()
-                        .padding(.top, 4)
-                } else if library.isScanned {
-                    HStack(spacing: 14) {
-                        if library.matchInfo.high > 0 {
-                            legend(color: .green, text: "很可能 \(library.matchInfo.high)")
-                        }
-                        if library.matchInfo.medium > 0 {
-                            legend(color: .orange, text: "可能 \(library.matchInfo.medium)")
-                        }
-                        if library.matchInfo.total == 0 {
-                            Text("这段时间还没有缺位置的文件")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.top, 4)
-
-                    if !library.locatable.isEmpty {
-                        Text("点进去看补到哪")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.top, 2)
-                    }
-                } else {
-                    Text("正在扫描相册…")
+                if rangeTotal > 0 {
+                    Text("·")
+                        .font(.footnote)
+                        .foregroundStyle(.tertiary)
+                    Text("\(rangeTotal) 个文件缺位置")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text("\(heroCount)")
+                            .font(.system(size: 52, weight: .bold, design: .rounded))
+                            .contentTransition(.numericText())
+                        Text("个")
+                            .font(.title3.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("能自动补上")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    if library.matchInfo.high > 0 {
+                        legendRow(.green, "很可能", library.matchInfo.high)
+                    }
+                    if library.matchInfo.medium > 0 {
+                        legendRow(.orange, "可能", library.matchInfo.medium)
+                    }
+                    if rangeNone > 0 {
+                        legendRow(Color(.systemGray2), "没轨迹", rangeNone)
+                    }
+                }
+                .padding(.bottom, 6)
+            }
+
+            CoverageBar(high: library.matchInfo.high,
+                        medium: library.matchInfo.medium,
+                        none: rangeNone)
+
+            if !library.locatable.isEmpty {
+                thumbnails
+            }
+
+            HStack(spacing: 5) {
+                Text("逐条确认要补哪")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.accentColor.opacity(0.7))
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!library.isScanned)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func legend(color: Color, text: String) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(text).font(.footnote).foregroundStyle(.secondary)
+    /// 有几个缺位置的，但轨迹一个都没盖到
+    private var heroNoTrack: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "clock.badge.questionmark")
+                    .font(.title3)
+                    .foregroundStyle(.orange)
+                Text("\(scopeTitle)的 \(rangeNone) 个都没轨迹")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+            }
+
+            Text("这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 5) {
+                Text("用「指定地点」按地点补")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.accentColor.opacity(0.7))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    /// 这段时间压根没有缺位置的
+    private var heroAllClear: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 30))
+                .foregroundStyle(.green)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(scopeTitle)没有要补的")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text("这段时间拍的照片都带位置，或者还没拍新的。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var heroPlaceholder: some View {
+        HStack(spacing: 12) {
+            if library.isWorking {
+                ProgressView()
+            } else {
+                Image(systemName: "photo.stack")
+                    .foregroundStyle(.secondary)
+            }
+            Text(library.isWorking ? "正在扫相册…" : "还没扫描，下拉刷新试试")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var thumbnails: some View {
+        HStack(spacing: 6) {
+            ForEach(library.locatable.prefix(4)) { row in
+                AssetThumbnail(localIdentifier: row.item.localIdentifier,
+                               isVideo: row.item.isVideo,
+                               size: 46)
+            }
+            if heroCount > 4 {
+                Text("+\(heroCount - 4)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 46, height: 46)
+                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func legendRow(_ color: Color, _ label: String, _ value: Int) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text("\(value)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.primary)
         }
     }
 
@@ -188,7 +386,7 @@ struct HomeView: View {
                     Text("没轨迹的 \(library.unmatchedAllCount) 个")
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("轨迹从装好 App 那天才开始记")
+                    Text("轨迹从装好 App 那天才开始记，更早的只能按地点补")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -201,7 +399,7 @@ struct HomeView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(16)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!library.isScanned)
@@ -238,7 +436,7 @@ struct HomeView: View {
                         .padding(.top, 4)
                 }
                 .padding(16)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
         }
@@ -255,8 +453,8 @@ struct HomeView: View {
                     .font(.headline)
                 Spacer()
                 Text(permissions.locationStatusText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(permissions.hasAlwaysLocation ? Color.secondary : Color.orange)
             }
 
             HStack(spacing: 0) {
@@ -292,20 +490,6 @@ struct HomeView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            if !permissions.hasAlwaysLocation {
-                Button("改成「始终允许」，否则关掉 App 就记不到") {
-                    permissions.openSettings()
-                }
-                .font(.footnote)
-            }
-
-            if !permissions.hasPreciseAccuracy {
-                Button("定位现在是「大致位置」，点这里临时开精确") {
-                    permissions.requestTemporaryPreciseAccuracy()
-                }
-                .font(.footnote)
-            }
-
             if recorder.isFixing {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.mini)
@@ -316,7 +500,7 @@ struct HomeView: View {
             }
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var lastFixText: String {
@@ -352,5 +536,141 @@ struct HomeView: View {
         .foregroundStyle(.tertiary)
         .multilineTextAlignment(.center)
         .padding(.top, 6)
+    }
+}
+
+// MARK: - 首页提醒
+
+enum HomeAlert: String, Identifiable {
+    case locationOff
+    case locationWhenInUse
+    case locationImprecise
+    case photosLimited
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .locationOff: return "location.slash.fill"
+        case .locationWhenInUse: return "clock.badge.exclamationmark"
+        case .locationImprecise: return "location.viewfinder"
+        case .photosLimited: return "photo.on.rectangle"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .locationOff: return .red
+        default: return .orange
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .locationOff: return "定位被关掉了"
+        case .locationWhenInUse: return "轨迹只在打开 App 时才记"
+        case .locationImprecise: return "定位只有「大致位置」"
+        case .photosLimited: return "只授权了部分照片"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .locationOff:
+            return "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。"
+        case .locationWhenInUse:
+            return "现在是「使用期间」授权。一退出 App 就停止记录，那段时间拍的照片基本补不上位置。"
+        case .locationImprecise:
+            return "精度只到公里级，补出来的位置可能差得挺远。打开「精确位置」才准。"
+        case .photosLimited:
+            return "现在只看得到你选中的那几张，其他缺位置的文件根本不会出现。改成「完全访问」才能全部扫到。"
+        }
+    }
+
+    var actionTitle: String {
+        switch self {
+        case .locationOff: return "去打开定位"
+        case .locationWhenInUse: return "去设置改成「始终允许」"
+        case .locationImprecise: return "临时开启精确位置"
+        case .photosLimited: return "去设置改成完全访问"
+        }
+    }
+}
+
+private struct PermissionBanner: View {
+
+    let alert: HomeAlert
+    let action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: alert.icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(alert.tint)
+                    .frame(width: 30, height: 30)
+                    .background(alert.tint.opacity(0.16), in: Circle())
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(alert.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(alert.message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+            }
+
+            Button(action: action) {
+                Text(alert.actionTitle)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(alert.tint)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(alert.tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(alert.tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(alert.tint.opacity(0.38), lineWidth: 1)
+        }
+    }
+}
+
+// MARK: - 覆盖比例条
+
+/// 高/中/无 三段按比例铺满，一眼看出这批缺位置的成色
+private struct CoverageBar: View {
+
+    let high: Int
+    let medium: Int
+    let none: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let total = max(high + medium + none, 1)
+            let width = geo.size.width
+
+            HStack(spacing: 0) {
+                if high > 0 {
+                    Rectangle().fill(.green).frame(width: width * CGFloat(high) / CGFloat(total))
+                }
+                if medium > 0 {
+                    Rectangle().fill(.orange).frame(width: width * CGFloat(medium) / CGFloat(total))
+                }
+                if none > 0 {
+                    Rectangle().fill(Color(.systemGray3)).frame(width: width * CGFloat(none) / CGFloat(total))
+                }
+            }
+        }
+        .frame(height: 6)
+        .background(Color(.tertiarySystemFill))
+        .clipShape(Capsule())
     }
 }
