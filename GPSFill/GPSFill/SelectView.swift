@@ -678,6 +678,16 @@ struct MediaDetailView: View {
             } else {
                 infoLine("地点", "没有可用的轨迹")
             }
+
+            infoLine("依据", row.match.note)
+
+            if row.match.confidence == .none {
+                Text("想补这个位置？关掉详情，在列表里勾上它和同一次拍的其它文件，点「指定地点」就能一起补。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

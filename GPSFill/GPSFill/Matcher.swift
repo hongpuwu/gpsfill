@@ -8,8 +8,10 @@ struct MatchResult: Sendable, Hashable {
     var longitude: Double?
     /// 大概的误差半径（米），用来显示「±30m」
     var radius: Double?
+    /// 依据，详情页展示用
+    var note: String
 
-    static let none = MatchResult(confidence: .none)
+    static let none = MatchResult(confidence: .none, note: "附近没有轨迹")
 
     var hasPosition: Bool { latitude != nil && longitude != nil }
 
@@ -59,7 +61,8 @@ struct Matcher: Sendable {
             return MatchResult(confidence: .high,
                                latitude: stay.latitude,
                                longitude: stay.longitude,
-                               radius: radius)
+                               radius: radius,
+                               note: "当时在这里停留了 \(Self.durationText(stay.duration))")
         }
 
         let before = indexBefore(date)
@@ -80,7 +83,8 @@ struct Matcher: Sendable {
                 return MatchResult(confidence: .high,
                                    latitude: lat,
                                    longitude: lon,
-                                   radius: radius)
+                                   radius: radius,
+                                   note: "在两点之间，前后间隔 \(Self.durationText(gap))")
             }
         }
 
@@ -92,17 +96,20 @@ struct Matcher: Sendable {
             return MatchResult(confidence: .medium,
                                latitude: nearest.latitude,
                                longitude: nearest.longitude,
-                               radius: nearest.horizontalAccuracy)
+                               radius: nearest.horizontalAccuracy,
+                               note: "差 \(Int(delta.rounded())) 秒有记录")
         }
 
         if delta <= Self.farGap {
             return MatchResult(confidence: .medium,
                                latitude: nearest.latitude,
                                longitude: nearest.longitude,
-                               radius: nearest.horizontalAccuracy * 0.5)
+                               radius: nearest.horizontalAccuracy * 0.5,
+                               note: "差 \(Int((delta / 60).rounded())) 分钟有记录")
         }
 
-        return MatchResult(confidence: .none)
+        return MatchResult(confidence: .none,
+                           note: "附近最近的记录也差了 \(Int((delta / 60).rounded())) 分钟")
     }
 
     // MARK: - 索引
