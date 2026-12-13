@@ -91,7 +91,7 @@ enum LibraryScanner {
 
 // MARK: - 匹配结果行
 
-struct MediaRow: Identifiable, Hashable {
+struct MediaRow: Identifiable, Hashable, Sendable {
     let item: MediaItem
     let match: MatchResult
 
@@ -103,10 +103,12 @@ struct MediaRow: Identifiable, Hashable {
 // MARK: - 把扫描和匹配串起来
 
 @MainActor
-final class MediaLibrary: ObservableObject {
+final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserver {
 
     @Published private(set) var outcome: ScanOutcome?
-    /// 能补的（高 + 中）
+    /// 全库「缺位置」的文件，按拍摄时间倒序。列表都从这里派生
+    @Published private(set) var allRows: [MediaRow] = []
+    /// 当前范围内能补的（高 + 中）
     @Published private(set) var locatable: [MediaRow] = []
     /// 当前范围内没有轨迹的
     @Published private(set) var unmatched: [MediaRow] = []
@@ -117,6 +119,8 @@ final class MediaLibrary: ObservableObject {
     @Published private(set) var isWorking = false
     @Published private(set) var matchInfo = MatchInfo()
     @Published private(set) var anchorSummary = AnchorSummary()
+    /// 数据版本号：列表页拿它当缓存 key，免得每次打勾都重新分组
+    @Published private(set) var revision = 0
 
     @Published var range: ScanRange {
         didSet {
@@ -128,12 +132,18 @@ final class MediaLibrary: ObservableObject {
     private static let rangeKey = "scanRange"
 
     private let recorder = TrackRecorder.shared
-    private var lastScan: ScanOutcome?
     private var matcher: Matcher?
+    private var lastScanAt: Date?
+    /// 相册有增删/外部改动就置位，下次前台补扫一次
+    private var needsRescan = true
+    /// 自己刚写完的那几秒，别把自己的改动当成「相册变了」
+    private var ignoreChangesUntil: Date = .distantPast
 
-    init() {
+    override init() {
         let raw = UserDefaults.standard.string(forKey: Self.rangeKey)
         self.range = ScanRange(rawValue: raw ?? "") ?? .today
+        super.init()
+        PHPhotoLibrary.shared().register(self)
     }
 
     var skipScreenshots: Bool {
@@ -152,56 +162,123 @@ final class MediaLibrary: ObservableObject {
 
     // MARK: - 刷新
 
-    func refresh() async {
+    /// force = true 用于下拉刷新、切「跳过截图」这类确实需要重扫的场合；
+    /// 普通回前台走节流，一分钟内且有缓存就不重复扫 4 万多张
+    func refresh(force: Bool = false) async {
         guard !isWorking else { return }
+        if !force, !needsRescan, let lastScanAt, Date().timeIntervalSince(lastScanAt) < 60 {
+            return
+        }
+
         isWorking = true
         defer { isWorking = false }
 
+        let skipScreenshots = self.skipScreenshots
         let outcome = await LibraryScanner.scan(skipScreenshots: skipScreenshots)
-        lastScan = outcome
-        self.outcome = outcome
 
-        rebuildMatches()
+        // 锚点数量不多，主线程取；匹配是重活，丢到后台算
+        let context = ModelContext(Persistence.shared.container)
+        let anchors = (try? context.fetch(FetchDescriptor<Anchor>(
+            sortBy: [SortDescriptor(\.timestamp, order: .forward)]))) ?? []
+        let points = anchors.map(\.point)
+        let matcher = Matcher(anchors: points)
+        let items = outcome.items(in: .all)
+
+        let rows = await Task.detached(priority: .userInitiated) {
+            items.map { MediaRow(item: $0, match: matcher.match($0.creationDate ?? .distantPast)) }
+        }.value
+
+        self.outcome = outcome
+        self.matcher = matcher
+        self.allRows = rows
+        self.anchorSummary = AnchorSummary(points: points)
+        self.lastScanAt = Date()
+        self.needsRescan = false
+        applyRange()
+
         recorder.refreshStats()
     }
 
-    /// 只用已有扫描结果重算匹配（锚点变了、范围变了都走这里）
-    private func rebuildMatches() {
-        guard let outcome = lastScan else { return }
+    /// 刚补完的一批：直接从内存里摘掉，不再全量重扫
+    func handleWritten(ids: [String]) {
+        guard !ids.isEmpty else { return }
+        let set = Set(ids)
+        allRows.removeAll { set.contains($0.id) }
 
-        // 每次用全新的 context，保证读到采集器刚写进去的点
-        let context = ModelContext(Persistence.shared.container)
-        let descriptor = FetchDescriptor<Anchor>(sortBy: [SortDescriptor(\.timestamp, order: .forward)])
-        let anchors = (try? context.fetch(descriptor)) ?? []
-        let points = anchors.map(\.point)
-        let matcher = Matcher(anchors: points)
-        self.matcher = matcher
-
-        let allRows = outcome.items(in: .all).map {
-            MediaRow(item: $0, match: matcher.match($0.creationDate ?? .distantPast))
+        if var outcome {
+            let before = outcome.missing.count
+            outcome.missing.removeAll { set.contains($0.localIdentifier) }
+            outcome.alreadyLocated += max(0, before - outcome.missing.count)
+            self.outcome = outcome
         }
 
-        allUnmatched = allRows.filter { $0.match.confidence == .none }
-        unmatchedAllCount = allUnmatched.count
+        ignoreChangesUntil = Date().addingTimeInterval(10)
+        applyRange()
+    }
 
-        applyRange(rows: allRows)
-        anchorSummary = AnchorSummary(points: points)
+    /// 撤销之后把这些文件按「缺位置」放回列表，同样不重扫全库
+    func handleUndone(ids: [String]) async {
+        guard !ids.isEmpty, let matcher else { return }
+
+        let skip = skipScreenshots
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        var items: [MediaItem] = []
+        assets.enumerateObjects { asset, _, _ in
+            guard asset.location == nil, let date = asset.creationDate else { return }
+            if skip {
+                if asset.mediaSubtypes.contains(.photoScreenshot) { return }
+                if asset.mediaSubtypes.contains(.videoScreenRecording) { return }
+            }
+            items.append(MediaItem(localIdentifier: asset.localIdentifier,
+                                   creationDate: date,
+                                   isVideo: asset.mediaType == .video,
+                                   duration: asset.duration))
+        }
+        guard !items.isEmpty else { return }
+
+        let rows = await Task.detached(priority: .userInitiated) {
+            items.map { MediaRow(item: $0, match: matcher.match($0.creationDate ?? .distantPast)) }
+        }.value
+
+        let existing = Set(allRows.map(\.id))
+        let fresh = rows.filter { !existing.contains($0.id) }
+        guard !fresh.isEmpty else { return }
+
+        allRows.append(contentsOf: fresh)
+        allRows.sort { $0.date > $1.date }
+
+        if var outcome {
+            outcome.missing.append(contentsOf: items)
+            outcome.missing.sort { ($0.creationDate ?? .distantPast) > ($1.creationDate ?? .distantPast) }
+            outcome.alreadyLocated = max(0, outcome.alreadyLocated - fresh.count)
+            self.outcome = outcome
+        }
+
+        ignoreChangesUntil = Date().addingTimeInterval(10)
+        applyRange()
     }
 
     private func applyRange() {
-        guard let outcome else { return }
-        let allRows = outcome.items(in: .all).map {
-            MediaRow(item: $0, match: (matcher ?? Matcher(anchors: [])).match($0.creationDate ?? .distantPast))
-        }
-        applyRange(rows: allRows)
-    }
-
-    private func applyRange(rows: [MediaRow]) {
         let start = range.startDate()
-        let inRange = start == nil ? rows : rows.filter { $0.date >= start! }
+        let inRange = start.map { s in allRows.filter { $0.date >= s } } ?? allRows
+
         locatable = inRange.filter { $0.match.confidence != .none }
         unmatched = inRange.filter { $0.match.confidence == .none }
+        allUnmatched = allRows.filter { $0.match.confidence == .none }
+        unmatchedAllCount = allUnmatched.count
         matchInfo = MatchInfo(rows: inRange)
+        revision &+= 1
+    }
+
+    // MARK: - 相册变化
+
+    nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            // 刚写完的那几秒是自己的改动，不用重扫
+            if Date() < self.ignoreChangesUntil { return }
+            self.needsRescan = true
+        }
     }
 }
 

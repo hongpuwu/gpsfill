@@ -15,6 +15,8 @@ final class LocationWriter: ObservableObject {
         let count: Int
         let source: TagSource
         let createdAt: Date
+        /// 这批实际写成的是哪几个（内存里增量更新用）
+        var itemIDs: [String] = []
     }
 
     /// 已经补过的一条，用于「补全记录」里逐条翻看和单独撤销
@@ -121,7 +123,11 @@ final class LocationWriter: ObservableObject {
         }
         try? context.save()
 
-        let batch = Batch(id: batchID, count: written.count, source: source, createdAt: Date())
+        let batch = Batch(id: batchID,
+                          count: written.count,
+                          source: source,
+                          createdAt: Date(),
+                          itemIDs: written.map(\.asset.localIdentifier))
         lastBatch = batch
         return batch
     }

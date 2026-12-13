@@ -154,10 +154,11 @@ struct HistoryView: View {
     }
 
     private func undo(_ batch: LocationWriter.Batch) async {
+        let ids = writer.items(in: batch.id).map(\.localIdentifier)
         let count = await writer.undo(batchID: batch.id)
         pendingUndo = nil
         reload()
-        await library.refresh()
+        await library.handleUndone(ids: ids)
         var message = count > 0 ? "已撤销 \(count) 个" : (writer.lastError ?? "没有可撤销的记录")
         if let note = writer.lastUndoNote, count > 0 {
             message += "（\(note)）"
@@ -298,7 +299,7 @@ struct BatchDetailView: View {
         if ok {
             items.removeAll { $0.id == item.id }
             onChange()
-            await library.refresh()
+            await library.handleUndone(ids: [item.localIdentifier])
         }
         if let note = writer.lastUndoNote ?? writer.lastError {
             undoMessage = note
@@ -306,9 +307,10 @@ struct BatchDetailView: View {
     }
 
     private func undoAll() async {
+        let ids = items.map(\.localIdentifier)
         let count = await writer.undo(batchID: batch.id)
         onChange()
-        await library.refresh()
+        await library.handleUndone(ids: ids)
         if count == 0, let note = writer.lastUndoNote ?? writer.lastError {
             undoMessage = note
             return

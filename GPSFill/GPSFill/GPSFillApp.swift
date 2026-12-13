@@ -85,6 +85,34 @@ struct RootView: View {
                 print("seeded \(await writer.debugSeed(count: 3))")
             case "undoitem":
                 await writer.debugSelfTestSingleItem(writeTo: logURL)
+            case "writetest":
+                // 等启动时那次扫描跑完，否则 refresh 会被 isWorking 直接挡掉
+                var waited = 0
+                while library.isWorking, waited < 40 {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    waited += 1
+                }
+                if !library.isScanned || library.locatable.isEmpty {
+                    await library.refresh(force: true)
+                }
+                let before = library.locatable.count
+                let targets = library.locatable.prefix(2).map {
+                    LocationWriter.Target(localIdentifier: $0.id,
+                                          latitude: 30.25901,
+                                          longitude: 120.13011)
+                }
+                var lines = ["start \(Date())", "locatable before=\(before)"]
+                if let batch = await writer.apply(targets, source: .manualPlace) {
+                    library.handleWritten(ids: batch.itemIDs)
+                    lines.append("after write=\(library.locatable.count) batch=\(batch.itemIDs.count)")
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    let undone = await writer.undo(batchID: batch.id)
+                    await library.handleUndone(ids: batch.itemIDs)
+                    lines.append("undone=\(undone) after undo=\(library.locatable.count)")
+                } else {
+                    lines.append("apply failed: \(writer.lastError ?? "nil")")
+                }
+                try? lines.joined(separator: "\n").write(to: logURL, atomically: true, encoding: .utf8)
             default:
                 break
             }

@@ -96,7 +96,7 @@ struct SettingsView: View {
                     Toggle("跳过截图和录屏", isOn: $skipScreenshots)
                         .onChange(of: skipScreenshots) { _, value in
                             UserDefaults.standard.set(value, forKey: "skipScreenshots")
-                            Task { await library.refresh() }
+                            Task { await library.refresh(force: true) }
                         }
                 } header: {
                     Text("扫描")

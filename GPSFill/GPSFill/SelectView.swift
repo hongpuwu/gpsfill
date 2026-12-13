@@ -26,7 +26,6 @@ struct SelectView: View {
     }
 
     @EnvironmentObject private var library: MediaLibrary
-    @EnvironmentObject private var places: PlaceNameCache
     @EnvironmentObject private var writer: LocationWriter
 
     @State private var selected: Set<String> = []
@@ -38,22 +37,40 @@ struct SelectView: View {
     @State private var pickingPlace = false
     @State private var toast: Toast?
 
-    private var rows: [MediaRow] {
-        switch mode {
-        case .locatable:
-            return library.locatable
-        case .unmatched:
-            // 历史补漏：不受首页扫描范围影响，永远看全库，再按日期收窄
-            guard let range = dateRange else { return library.allUnmatched }
-            return library.allUnmatched.filter { range.contains($0.date) }
-        }
+    // 分组结果缓存起来：六千多行时每次打勾都重新分组排序会明显卡
+    @State private var rows: [MediaRow] = []
+    @State private var sections: [DaySection] = []
+
+    private struct DaySection: Identifiable {
+        let day: Date
+        let rows: [MediaRow]
+        var id: Date { day }
     }
 
-    private var sections: [(day: Date, rows: [MediaRow])] {
-        let grouped = Dictionary(grouping: rows, by: \.day)
-        return grouped
-            .map { (day: $0.key, rows: $0.value.sorted { $0.date > $1.date }) }
+    private func reloadRows() {
+        let all: [MediaRow]
+        switch mode {
+        case .locatable:
+            all = library.locatable
+        case .unmatched:
+            // 历史补漏：不受首页扫描范围影响，永远看全库，再按日期收窄
+            if let dateRange {
+                all = library.allUnmatched.filter { dateRange.contains($0.date) }
+            } else {
+                all = library.allUnmatched
+            }
+        }
+
+        rows = all
+        sections = Dictionary(grouping: all, by: \.day)
+            .map { DaySection(day: $0.key, rows: $0.value.sorted { $0.date > $1.date }) }
             .sorted { $0.day > $1.day }
+
+        // 已经不在列表里的勾选要清掉（补完、撤销、日期筛选都可能让它们消失）
+        let valid = Set(all.map(\.id))
+        if !selected.isSubset(of: valid) {
+            selected.formIntersection(valid)
+        }
     }
 
     private var selectedRows: [MediaRow] {
@@ -123,6 +140,9 @@ struct SelectView: View {
             guard mode == .locatable else { return }
             selected = Set(rows.filter { $0.match.confidence.defaultSelected }.map(\.id))
         }
+        .onAppear { reloadRows() }
+        .onChange(of: library.revision) { _, _ in reloadRows() }
+        .onChange(of: dateRange) { _, _ in reloadRows() }
     }
 
     // MARK: - 一行
@@ -356,7 +376,7 @@ struct SelectView: View {
     private func report(_ batch: LocationWriter.Batch?, prefix: String) async {
         if let batch {
             selected.removeAll()
-            await library.refresh()
+            library.handleWritten(ids: batch.itemIDs)
             if let warning = writer.lastError {
                 // 部分失败：告诉用户有几个没成，剩下的可以撤销
                 showToast(Toast(text: "\(prefix)（\(warning)）", batchID: batch.id))
@@ -398,9 +418,10 @@ struct SelectView: View {
             if let batchID = value.batchID {
                 Button("撤销") {
                     Task {
+                        let ids = writer.items(in: batchID).map(\.localIdentifier)
                         let count = await writer.undo(batchID: batchID)
                         toast = nil
-                        await library.refresh()
+                        await library.handleUndone(ids: ids)
                         if count > 0 {
                             selected = []
                         }

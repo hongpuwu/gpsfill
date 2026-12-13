@@ -714,31 +714,60 @@ enum FrequentPlaces {
     private static let minDwell: TimeInterval = 20 * 60
     /// 两次记录间隔超过 30 分钟就不算连续停留
     private static let maxGap: TimeInterval = 30 * 60
+    /// 只看最近这些天：更早对「常去」没参考价值，也能把点数压住
+    private static let window: Int = 30
+    /// 网格边长（度）。300 米约 0.0027°，取 0.003 让相邻格完整覆盖
+    private static let cell: Double = 0.003
 
-    static func compute(from anchors: [AnchorPoint], limit: Int = 5) -> [FrequentPlace] {
-        let points = anchors.filter(\.isValid).sorted { $0.timestamp < $1.timestamp }
+    static func compute(from anchors: [AnchorPoint], limit: Int = 5, now: Date = Date()) -> [FrequentPlace] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -window, to: now) ?? .distantPast
+        let points = anchors
+            .filter { $0.isValid && $0.timestamp >= cutoff }
+            .sorted { $0.timestamp < $1.timestamp }
         guard points.count >= 2 else { return [] }
 
-        // 贪心聚类：拿第一个点当种子，把附近还没归类的都吸进来
-        var remaining = points
-        var clusters: [[AnchorPoint]] = []
+        // 并查集 + 网格分桶：每个点只跟同格和相邻格的点比距离，
+        // 不然几千个点两两比就是上千万次计算，打开页面会卡住
+        var parent = Array(0..<points.count)
+        func root(_ x: Int) -> Int {
+            var x = x
+            while parent[x] != x {
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            }
+            return x
+        }
+        func union(_ a: Int, _ b: Int) {
+            let ra = root(a), rb = root(b)
+            if ra != rb { parent[rb] = ra }
+        }
 
-        while let seed = remaining.first {
-            var cluster = [seed]
-            remaining.removeFirst()
-            var index = 0
-            while index < remaining.count {
-                if distance(seed, remaining[index]) <= radius {
-                    cluster.append(remaining.remove(at: index))
-                } else {
-                    index += 1
+        var buckets: [Cell: [Int]] = [:]
+        for (index, point) in points.enumerated() {
+            buckets[Cell(point), default: []].append(index)
+        }
+
+        for (index, point) in points.enumerated() {
+            let home = Cell(point)
+            for dx in -1...1 {
+                for dy in -1...1 {
+                    guard let candidates = buckets[Cell(x: home.x + dx, y: home.y + dy)] else { continue }
+                    for other in candidates where other > index {
+                        if distance(point, points[other]) <= radius {
+                            union(index, other)
+                        }
+                    }
                 }
             }
-            clusters.append(cluster)
+        }
+
+        var clusters: [Int: [AnchorPoint]] = [:]
+        for (index, point) in points.enumerated() {
+            clusters[root(index), default: []].append(point)
         }
 
         var places: [FrequentPlace] = []
-        for cluster in clusters {
+        for cluster in clusters.values {
             guard cluster.count >= 2 else { continue }
 
             let sorted = cluster.sorted { $0.timestamp < $1.timestamp }
@@ -758,7 +787,7 @@ enum FrequentPlaces {
                                         longitude: lon,
                                         dwellMinutes: Int(dwell / 60),
                                         days: days,
-                                        lastSeen: sorted.last?.timestamp ?? Date(),
+                                        lastSeen: sorted.last?.timestamp ?? now,
                                         sampleCount: sorted.count))
         }
 
@@ -768,8 +797,25 @@ enum FrequentPlaces {
             .map { $0 }
     }
 
+    private struct Cell: Hashable {
+        let x: Int
+        let y: Int
+
+        init(x: Int, y: Int) {
+            self.x = x
+            self.y = y
+        }
+
+        init(_ point: AnchorPoint) {
+            x = Int((point.latitude / cell).rounded(.down))
+            y = Int((point.longitude / cell).rounded(.down))
+        }
+    }
+
+    /// 近似平面距离：比每次都造 CLLocation 快一个量级，300 米这个精度够用
     private static func distance(_ a: AnchorPoint, _ b: AnchorPoint) -> Double {
-        CLLocation(latitude: a.latitude, longitude: a.longitude)
-            .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
+        let dLat = (a.latitude - b.latitude) * 111_320
+        let dLon = (a.longitude - b.longitude) * 111_320 * cos(a.latitude * .pi / 180)
+        return (dLat * dLat + dLon * dLon).squareRoot()
     }
 }

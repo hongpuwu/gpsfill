@@ -40,7 +40,7 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await library.refresh() }
+                        Task { await library.refresh(force: true) }
                     } label: {
                         if library.isWorking {
                             ProgressView()
@@ -52,7 +52,7 @@ struct HomeView: View {
                 }
             }
             .refreshable {
-                await library.refresh()
+                await library.refresh(force: true)
             }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
