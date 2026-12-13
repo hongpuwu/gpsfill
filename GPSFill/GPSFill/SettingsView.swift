@@ -151,8 +151,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("关于")
-                } footer: {
-                    Text("补位置只写相册数据库里的位置字段，照片和视频的文件本身一个字节都不会被改动。所以 AirDrop 或导出到电脑时，文件里仍然没有 GPS。")
                 }
             }
             .navigationTitle("设置")
