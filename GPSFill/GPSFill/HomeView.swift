@@ -281,7 +281,7 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
 
-            Text("这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。")
+            Text("这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。点进去可以手动指定地点。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -386,7 +386,7 @@ struct HomeView: View {
                     Text("没轨迹的 \(library.unmatchedAllCount) 个")
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("轨迹从装好 App 那天才开始记，更早的只能按地点补")
+                    Text("轨迹从装好 App 那天才开始记，更早的可以点进去手动指定地点")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

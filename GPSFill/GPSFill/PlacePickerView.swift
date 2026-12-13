@@ -21,6 +21,16 @@ struct PickedPlace: Identifiable, Sendable {
     }
 }
 
+// MARK: - 输入联想的一条
+
+/// MKLocalSearchCompletion 是引用类型，套一层方便列表展示和传参
+struct PlaceSuggestion: Identifiable {
+    let id = UUID()
+    let title: String
+    let subtitle: String
+    let completion: MKLocalSearchCompletion
+}
+
 // MARK: - 选点页
 
 struct PlacePickerView: View {
@@ -79,6 +89,27 @@ struct PlacePickerView: View {
                     }
                 }
                 model.prepare(center: initialCenter)
+
+                #if DEBUG
+                // 命令行没法在模拟器里打字，用它直接看联想列表
+                let env = ProcessInfo.processInfo.environment
+                if let preset = env["GPSFILL_PLACE_QUERY"], !preset.isEmpty {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    model.query = preset
+                    searchFocused = true
+
+                    // 验证「点一条联想」的链路：等联想回来，自动选第一条
+                    if env["GPSFILL_PLACE_PICK"] == "1" {
+                        for _ in 0..<24 {
+                            try? await Task.sleep(nanoseconds: 300_000_000)
+                            if let first = model.suggestions.first {
+                                pick(first)
+                                break
+                            }
+                        }
+                    }
+                }
+                #endif
             }
         }
     }
@@ -173,8 +204,17 @@ struct PlacePickerView: View {
                 .focused($searchFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .onChange(of: model.query) { _, _ in
+                    model.queryChanged()
+                }
                 .onSubmit {
-                    Task { await model.search() }
+                    // 有联想就直接选第一条，没有才退回整词搜索
+                    if let first = model.suggestions.first {
+                        pick(first)
+                    } else {
+                        Task { await model.search() }
+                    }
                 }
 
             if !model.query.isEmpty {
@@ -201,20 +241,25 @@ struct PlacePickerView: View {
     @ViewBuilder
     private var resultList: some View {
         VStack(spacing: 0) {
-            if model.isSearching {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("搜索中…").font(.footnote).foregroundStyle(.secondary)
+            if model.isResolving {
+                loadingRow("正在定位到这个地方…")
+            } else if !model.suggestions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(model.suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                        suggestionRow(suggestion)
+                        if index < model.suggestions.count - 1 {
+                            Rectangle()
+                                .fill(Color.primary.opacity(0.08))
+                                .frame(height: 0.5)
+                                .padding(.leading, 46)
+                        }
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-            } else if model.results.isEmpty {
-                Text(model.didSearch ? "没搜到，换个说法试试" : "输入地名后按搜索")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-            } else {
+            } else if model.isLoadingSuggestions {
+                loadingRow("联想中…")
+            } else if model.isSearching {
+                loadingRow("搜索中…")
+            } else if !model.results.isEmpty {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(model.results, id: \.self) { item in
@@ -246,12 +291,66 @@ struct PlacePickerView: View {
                     }
                 }
                 .frame(maxHeight: 280)
+            } else {
+                Text(model.didSearch ? "没搜到，换个说法试试" : "没找到匹配的地点，按键盘搜索试试")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
             }
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .shadow(radius: 4, y: 2)
+    }
+
+    private func loadingRow(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(text).font(.footnote).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+    }
+
+    private func suggestionRow(_ suggestion: PlaceSuggestion) -> some View {
+        Button {
+            pick(suggestion)
+        } label: {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "mappin")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 22, height: 22)
+                    .background(Color.accentColor.opacity(0.12), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(suggestion.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if !suggestion.subtitle.isEmpty {
+                        Text(suggestion.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func pick(_ suggestion: PlaceSuggestion) {
+        searchFocused = false
+        model.selectSuggestion(suggestion, camera: $camera)
     }
 
     // MARK: - 底部确认
@@ -323,8 +422,10 @@ final class PlacePickerModel: ObservableObject {
 
     @Published var query = ""
     @Published private(set) var results: [MKMapItem] = []
+    @Published private(set) var suggestions: [PlaceSuggestion] = []
     @Published private(set) var picked: PickedPlace?
     @Published private(set) var isSearching = false
+    @Published private(set) var isLoadingSuggestions = false
     @Published private(set) var isResolving = false
     @Published private(set) var didSearch = false
     @Published private(set) var isZoomedOut = false
@@ -332,12 +433,123 @@ final class PlacePickerModel: ObservableObject {
     /// 纬度跨度大于这个数就算「看得太远」，不给选
     private static let maxSpan: Double = 1.2
 
+    private let completer = MKLocalSearchCompleter()
+    private let completerDelegate = PlaceCompleterDelegate()
+    private var suggestTask: Task<Void, Never>?
     private var resolveTask: Task<Void, Never>?
     private var lastResolved: CLLocationCoordinate2D?
 
+    init() {
+        completerDelegate.model = self
+        completer.delegate = completerDelegate
+        completer.resultTypes = [.pointOfInterest, .address]
+        completer.region = MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 30.5, longitude: 116.0),
+            span: MKCoordinateSpan(latitudeDelta: 16, longitudeDelta: 16))
+    }
+
     func prepare(center: CLLocationCoordinate2D?) {
         guard let center else { return }
+        completer.region = MKCoordinateRegion(center: center,
+                                              latitudinalMeters: 40_000,
+                                              longitudinalMeters: 40_000)
         cameraDidMove(to: center, latitudeSpan: 0.01)
+    }
+
+    // MARK: 输入联想
+
+    /// 每敲一个字都会被调用一次，这里做防抖，别把请求打爆
+    func queryChanged() {
+        suggestTask?.cancel()
+        results = []
+        didSearch = false
+
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            completer.queryFragment = ""
+            suggestions = []
+            isLoadingSuggestions = false
+            return
+        }
+
+        isLoadingSuggestions = true
+        suggestTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 220_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.completer.queryFragment = text
+
+            // 联想偶尔既不回结果也不报错，给个兜底，别让「联想中」一直转
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            self.isLoadingSuggestions = false
+        }
+    }
+
+    fileprivate func applyCompletions(_ items: [MKLocalSearchCompletion]) {
+        isLoadingSuggestions = false
+        // 已经清空输入了，晚到的联想不要再弹出来
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            suggestions = []
+            return
+        }
+        suggestions = items.prefix(5).map {
+            PlaceSuggestion(title: $0.title, subtitle: $0.subtitle, completion: $0)
+        }
+    }
+
+    /// 选中一条联想：解析成坐标 → 地图过去 → 直接进「将应用到 N 个」的确认状态
+    func selectSuggestion(_ suggestion: PlaceSuggestion, camera: Binding<MapCameraPosition>) {
+        guard !isResolving else { return }
+        isResolving = true
+        let completion = suggestion.completion
+
+        Task {
+            defer { isResolving = false }
+
+            let request = MKLocalSearch.Request(completion: completion)
+            if let response = try? await MKLocalSearch(request: request).start(),
+               let item = response.mapItems.first {
+                apply(item, camera: camera)
+                return
+            }
+
+            // 联想只给了名字、点不到坐标时，拿标题再整词搜一次
+            let fallback = MKLocalSearch.Request()
+            fallback.naturalLanguageQuery = suggestion.subtitle.isEmpty
+                ? suggestion.title
+                : "\(suggestion.title) \(suggestion.subtitle)"
+            fallback.region = completer.region
+            if let response = try? await MKLocalSearch(request: fallback).start(),
+               let item = response.mapItems.first {
+                apply(item, camera: camera)
+            }
+        }
+    }
+
+    private func apply(_ item: MKMapItem, camera: Binding<MapCameraPosition>) {
+        let coordinate = item.placemark.coordinate
+        let name = item.name ?? "地图选点"
+        let address = item.placemark.title ?? ""
+
+        // 记下来，免得地图一动又反查出另一个名字覆盖掉
+        lastResolved = coordinate
+        picked = PickedPlace(name: name,
+                             address: address.isEmpty ? name : address,
+                             latitude: coordinate.latitude,
+                             longitude: coordinate.longitude)
+        camera.wrappedValue = .region(MKCoordinateRegion(center: coordinate,
+                                                         latitudinalMeters: 900,
+                                                         longitudinalMeters: 900))
+        clearQuery()
+    }
+
+    private func resetSearchState() {
+        query = ""
+        suggestions = []
+        results = []
+        didSearch = false
+        isLoadingSuggestions = false
+        completer.queryFragment = ""
     }
 
     // MARK: 搜索
@@ -347,13 +559,12 @@ final class PlacePickerModel: ObservableObject {
         guard !text.isEmpty else { return }
         isSearching = true
         didSearch = true
+        isLoadingSuggestions = false
         defer { isSearching = false }
 
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = text
-        // 在中国区优先给中文结果
-        request.region = MKCoordinateRegion(center: lastResolved ?? CLLocationCoordinate2D(latitude: 39.9, longitude: 116.4),
-                                            span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 20))
+        request.region = completer.region
 
         do {
             let response = try await MKLocalSearch(request: request).start()
@@ -364,9 +575,8 @@ final class PlacePickerModel: ObservableObject {
     }
 
     func clearQuery() {
-        query = ""
-        results = []
-        didSearch = false
+        suggestTask?.cancel()
+        resetSearchState()
     }
 
     func focus(on item: MKMapItem, camera: Binding<MapCameraPosition>) {
@@ -386,6 +596,13 @@ final class PlacePickerModel: ObservableObject {
             return
         }
         isZoomedOut = false
+
+        // 联想按当前看到的地方偏置；输入过程中不重置，免得把联想打断
+        if query.isEmpty {
+            completer.region = MKCoordinateRegion(center: coordinate,
+                                                  latitudinalMeters: 40_000,
+                                                  longitudinalMeters: 40_000)
+        }
 
         // 挪得很少就不重新查，省得一路刷
         if let last = lastResolved, distance(last, coordinate) < 8 { return }
@@ -447,6 +664,26 @@ final class PlacePickerModel: ObservableObject {
     private func distance(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
         CLLocation(latitude: a.latitude, longitude: a.longitude)
             .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
+    }
+}
+
+// MARK: - 联想回调
+
+private final class PlaceCompleterDelegate: NSObject, MKLocalSearchCompleterDelegate {
+
+    weak var model: PlacePickerModel?
+
+    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        let items = completer.results
+        Task { @MainActor [weak self] in
+            self?.model?.applyCompletions(items)
+        }
+    }
+
+    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.model?.applyCompletions([])
+        }
     }
 }
 
