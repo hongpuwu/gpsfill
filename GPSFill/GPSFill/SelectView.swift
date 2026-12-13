@@ -682,8 +682,8 @@ struct MediaDetailView: View {
 struct TrackLogView: View {
 
     enum ViewMode: String, CaseIterable, Identifiable {
-        case map
         case list
+        case map
 
         var id: String { rawValue }
         var label: String { self == .map ? "路线图" : "列表" }
@@ -695,7 +695,7 @@ struct TrackLogView: View {
 
     /// 新的在前（列表用），画线时反过来
     @State private var anchors: [AnchorPoint] = []
-    @State private var mode: ViewMode = .map
+    @State private var mode: ViewMode = .list
     @State private var camera: MapCameraPosition = .automatic
     @State private var showClearConfirm = false
 
@@ -740,8 +740,8 @@ struct TrackLogView: View {
                     camera = .region(region)
                 }
                 #if DEBUG
-                if ProcessInfo.processInfo.environment["GPSFILL_TRACK_LIST"] == "1" {
-                    mode = .list
+                if ProcessInfo.processInfo.environment["GPSFILL_TRACK_MAP"] == "1" {
+                    mode = .map
                 }
                 #endif
             }
