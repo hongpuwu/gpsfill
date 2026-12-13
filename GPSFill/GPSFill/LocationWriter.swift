@@ -17,6 +17,16 @@ final class LocationWriter: ObservableObject {
         let createdAt: Date
     }
 
+    /// 已经补过的一条，用于「补全记录」里逐条翻看和单独撤销
+    struct TaggedItem: Identifiable, Sendable {
+        let localIdentifier: String
+        let latitude: Double
+        let longitude: Double
+        let taggedAt: Date
+
+        var id: String { localIdentifier }
+    }
+
     /// 要写的一条：哪张、写在哪
     struct Target: Sendable {
         let localIdentifier: String
@@ -128,6 +138,61 @@ final class LocationWriter: ObservableObject {
         return targets.count
     }
 
+    /// 撤销单条：把这一张的位置清掉，日志也删掉
+    func undoItem(_ localIdentifier: String) async -> Bool {
+        guard !isWorking else { return false }
+        isWorking = true
+        lastError = nil
+        defer { isWorking = false }
+
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil)
+        guard let asset = assets.firstObject else {
+            lastError = "这张已经不在相册里了"
+            return false
+        }
+
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest(for: asset).location = nil
+            }
+        } catch {
+            lastError = "撤销失败：\(error.localizedDescription)"
+            return false
+        }
+
+        let context = ModelContext(Persistence.shared.container)
+        let descriptor = FetchDescriptor<TagOperation>(
+            predicate: #Predicate { $0.localIdentifier == localIdentifier }
+        )
+        if let ops = try? context.fetch(descriptor) {
+            for op in ops { context.delete(op) }
+            try? context.save()
+        }
+        return true
+    }
+
+    /// 某一批里都补了哪些
+    func items(in batchID: UUID) -> [TaggedItem] {
+        let context = ModelContext(Persistence.shared.container)
+        let descriptor = FetchDescriptor<TagOperation>(
+            predicate: #Predicate { $0.batchID == batchID },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        guard let ops = try? context.fetch(descriptor) else { return [] }
+        return ops.map {
+            TaggedItem(localIdentifier: $0.localIdentifier,
+                       latitude: $0.latitude,
+                       longitude: $0.longitude,
+                       taggedAt: $0.timestamp)
+        }
+    }
+
+    /// 补过的那一张，现在相册里是什么状态（用于确认撤销是否真的生效）
+    func currentLocation(of localIdentifier: String) -> CLLocation? {
+        PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil)
+            .firstObject?.location
+    }
+
     // MARK: - 记录查询
 
     /// 所有批次，最新的在前
@@ -168,6 +233,64 @@ final class LocationWriter: ObservableObject {
 
 #if DEBUG
 extension LocationWriter {
+
+    private static var didRunSingleItemTest = false
+
+    /// 造一批补全记录，用于界面核查
+    @discardableResult
+    func debugSeed(count: Int) async -> Int {
+        let assets = PHAsset.fetchAssets(with: .image, options: nil)
+        var picked: [String] = []
+        assets.enumerateObjects { asset, _, stop in
+            if asset.location == nil { picked.append(asset.localIdentifier) }
+            if picked.count >= count { stop.pointee = true }
+        }
+        guard !picked.isEmpty else { return 0 }
+        let targets = picked.map {
+            Target(localIdentifier: $0, latitude: 30.25901, longitude: 120.13011)
+        }
+        let batch = await apply(targets, source: .manualPlace)
+        return batch?.count ?? 0
+    }
+
+    /// 验证「单条撤销」：补两条，只撤一条，看另一条是否还在
+    func debugSelfTestSingleItem(writeTo url: URL) async {
+        // RootView.task 可能跑两次，这里保证只跑一次
+        guard !Self.didRunSingleItemTest else { return }
+        Self.didRunSingleItemTest = true
+
+        var lines: [String] = ["start \(Date())"]
+
+        let assets = PHAsset.fetchAssets(with: .image, options: nil)
+        var picked: [String] = []
+        assets.enumerateObjects { asset, _, stop in
+            if asset.location == nil { picked.append(asset.localIdentifier) }
+            if picked.count >= 2 { stop.pointee = true }
+        }
+        guard picked.count == 2 else {
+            lines.append("need 2 assets without location, got \(picked.count)")
+            try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+            return
+        }
+
+        let targets = picked.map { Target(localIdentifier: $0, latitude: 30.25901, longitude: 120.13011) }
+        let batch = await apply(targets, source: .track)
+        lines.append("seed batch=\(batch?.count ?? -1)")
+
+        try? await Task.sleep(nanoseconds: 1_200_000_000)
+        lines.append("A after write = \(String(describing: currentLocation(of: picked[0])))")
+        lines.append("B after write = \(String(describing: currentLocation(of: picked[1])))")
+
+        let ok = await undoItem(picked[0])
+        lines.append("undoItem A ok=\(ok) error=\(lastError ?? "nil")")
+
+        try? await Task.sleep(nanoseconds: 1_200_000_000)
+        lines.append("A after undo  = \(String(describing: currentLocation(of: picked[0])))")
+        lines.append("B after undo  = \(String(describing: currentLocation(of: picked[1])))  ← 应该还在")
+        lines.append("batch items now = \(items(in: batch?.id ?? UUID()).count)")
+
+        try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
 
     /// 真机/模拟器上验证「写入后能读回」「置 nil 能清掉」这两件事
     func debugSelfTest(writeTo url: URL) async {

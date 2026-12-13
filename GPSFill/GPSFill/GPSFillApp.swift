@@ -68,10 +68,16 @@ struct RootView: View {
             recorder.refreshStats()
 
             #if DEBUG
-            if ProcessInfo.processInfo.environment["GPSFILL_SELFTEST"] == "1" {
-                await writer.debugSelfTest(
-                    writeTo: URL.documentsDirectory.appending(path: "selftest.txt")
-                )
+            let logURL = URL.documentsDirectory.appending(path: "selftest.txt")
+            switch ProcessInfo.processInfo.environment["GPSFILL_SELFTEST"] {
+            case "1":
+                await writer.debugSelfTest(writeTo: logURL)
+            case "seed":
+                print("seeded \(await writer.debugSeed(count: 3))")
+            case "undoitem":
+                await writer.debugSelfTestSingleItem(writeTo: logURL)
+            default:
+                break
             }
             #endif
             // 授权到手就把相册扫一遍，不依赖具体哪个页面出现
@@ -128,12 +134,20 @@ extension RootView {
                 HistoryView()
             case "place":
                 PlacePickerView(initialCenter: nil, count: 12) { _ in }
+            case "batch":
+                if let batch = writer.batches().first {
+                    BatchDetailView(batch: batch) {}
+                } else {
+                    ProgressView("还没有补全记录…")
+                }
+            case "settings":
+                SettingsView()
             case "daterange":
                 // 等扫描完再建，否则候选是空的
                 if library.allUnmatched.isEmpty {
                     ProgressView("扫描中…")
                 } else {
-                    DateRangeSheet(initialRange: nil, candidates: library.allUnmatched) { _ in }
+                    DateRangeSheet(initialRange: nil, dates: library.allUnmatched.map(\.date)) { _ in }
                 }
             default:
                 SelectView(mode: .locatable)

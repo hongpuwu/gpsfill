@@ -95,7 +95,7 @@ struct SelectView: View {
         }
         .sheet(isPresented: $showingDateRange) {
             DateRangeSheet(initialRange: dateRange,
-                           candidates: library.allUnmatched) { picked in
+                           dates: library.allUnmatched.map(\.date)) { picked in
                 dateRange = picked
                 selected.removeAll()
             }
@@ -782,7 +782,8 @@ struct TrackLogView: View {
 /// 再勾选、再指定地点，才不会变成把三年照片都塞进同一个地方。
 struct DateRangeSheet: View {
 
-    let candidates: [MediaRow]
+    /// 只需要日期，用来算边界和预览数量（候选可以是文件，也可以是批次）
+    let dates: [Date]
     let onApply: (ClosedRange<Date>?) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -804,14 +805,14 @@ struct DateRangeSheet: View {
     ]
 
     init(initialRange: ClosedRange<Date>?,
-         candidates: [MediaRow],
+         dates: [Date],
          onApply: @escaping (ClosedRange<Date>?) -> Void) {
-        self.candidates = candidates
+        self.dates = dates
         self.onApply = onApply
 
-        let dates = candidates.map(\.date).filter { $0 > .distantPast }
-        let earliest = dates.min() ?? Date()
-        let latest = dates.max() ?? Date()
+        let valid = dates.filter { $0 > .distantPast }
+        let earliest = valid.min() ?? Date()
+        let latest = valid.max() ?? Date()
         let upper = max(latest, earliest.addingTimeInterval(86_400))
         self.bounds = earliest...upper
 
@@ -841,7 +842,7 @@ struct DateRangeSheet: View {
     }
 
     private func count(in range: ClosedRange<Date>) -> Int {
-        candidates.filter { range.contains($0.date) }.count
+        dates.filter { range.contains($0) }.count
     }
 
     private var matchedCount: Int { count(in: currentRange) }
@@ -909,7 +910,7 @@ struct DateRangeSheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("应用") {
-                        onApply(matchedCount == candidates.count ? nil : currentRange)
+                        onApply(matchedCount == dates.count ? nil : currentRange)
                         dismiss()
                     }
                     .fontWeight(.semibold)
@@ -920,8 +921,8 @@ struct DateRangeSheet: View {
     }
 
     private var spanText: String {
-        let dates = candidates.map(\.date).filter { $0 > .distantPast }
-        guard let first = dates.min(), let last = dates.max() else { return "空" }
+        let valid = dates.filter { $0 > .distantPast }
+        guard let first = valid.min(), let last = valid.max() else { return "空" }
         let style = Date.FormatStyle.dateTime.year().month().day()
         return "\(first.formatted(style)) 到 \(last.formatted(style))"
     }

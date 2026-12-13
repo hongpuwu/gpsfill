@@ -8,6 +8,7 @@ struct HomeView: View {
     @ObservedObject private var recorder = TrackRecorder.shared
 
     @State private var showTrackLog = false
+    @State private var showSettings = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,13 @@ struct HomeView: View {
             .navigationTitle("万能GPS补全")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         Task { await library.refresh() }
@@ -44,6 +52,11 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
+            }
+            .sheet(isPresented: $showSettings) {
+                SettingsView()
+                    .environmentObject(permissions)
+                    .environmentObject(library)
             }
         }
     }

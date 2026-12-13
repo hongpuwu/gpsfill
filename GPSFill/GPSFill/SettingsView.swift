@@ -1,0 +1,230 @@
+import SwiftUI
+import Photos
+import SwiftData
+
+struct SettingsView: View {
+
+    @EnvironmentObject private var permissions: PermissionStore
+    @EnvironmentObject private var library: MediaLibrary
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var recorder = TrackRecorder.shared
+
+    @State private var skipScreenshots = true
+    @State private var showTrackLog = false
+    @State private var showClearConfirm = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                // MARK: 权限
+                Section {
+                    permissionRow(
+                        icon: "photo.on.rectangle",
+                        title: "照片库",
+                        value: permissions.photoStatusText,
+                        ok: permissions.photosFull,
+                        warning: permissions.photosFull ? nil : "只能处理「完全访问」下的文件",
+                        action: {
+                            if permissions.photoStatus == .notDetermined {
+                                Task { await permissions.requestPhotos() }
+                            } else {
+                                permissions.openSettings()
+                            }
+                        }
+                    )
+
+                    permissionRow(
+                        icon: "location.fill",
+                        title: "定位",
+                        value: permissions.locationStatusText,
+                        ok: permissions.hasAlwaysLocation,
+                        warning: permissions.hasAlwaysLocation ? nil : "关掉 App 就记不到轨迹",
+                        action: {
+                            if permissions.locationStatus == .notDetermined {
+                                Task { await permissions.requestLocation() }
+                            } else {
+                                permissions.openSettings()
+                            }
+                        }
+                    )
+
+                    if !permissions.hasPreciseAccuracy {
+                        permissionRow(
+                            icon: "scope",
+                            title: "定位精度",
+                            value: "大致位置",
+                            ok: false,
+                            warning: "补出来的地点会偏得比较多",
+                            action: { permissions.requestTemporaryPreciseAccuracy() }
+                        )
+                    }
+                } header: {
+                    Text("权限")
+                }
+
+                // MARK: 采集
+                Section {
+                    Picker("采集模式", selection: $recorder.mode) {
+                        ForEach(TrackMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Text(recorder.mode.detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    HStack {
+                        Text("今天的点")
+                        Spacer()
+                        Text("\(recorder.todayCount)")
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text("累计")
+                        Spacer()
+                        Text("\(recorder.anchorCount)")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button("看轨迹明细") { showTrackLog = true }
+                        .disabled(recorder.anchorCount == 0)
+                } header: {
+                    Text("轨迹采集")
+                } footer: {
+                    Text("系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。标准模式下每次最多定 6 秒，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。")
+                }
+
+                // MARK: 扫描
+                Section {
+                    Picker("默认范围", selection: $library.range) {
+                        ForEach(ScanRange.allCases) { range in
+                            Text(range.longLabel).tag(range)
+                        }
+                    }
+
+                    Toggle("跳过截图和录屏", isOn: $skipScreenshots)
+                        .onChange(of: skipScreenshots) { _, value in
+                            UserDefaults.standard.set(value, forKey: "skipScreenshots")
+                            Task { await library.refresh() }
+                        }
+                } header: {
+                    Text("扫描")
+                } footer: {
+                    Text("关掉这个开关，截图和录屏也会被算进「缺位置」里。给截图补位置通常没什么意义，所以默认跳过。")
+                }
+
+                // MARK: 数据
+                Section {
+                    Button("清空轨迹数据", role: .destructive) {
+                        showClearConfirm = true
+                    }
+                    .disabled(recorder.anchorCount == 0)
+                } header: {
+                    Text("数据")
+                } footer: {
+                    Text("清空只影响轨迹点，已经补进相册的位置不受影响。所有数据都只存在这台手机上，不会上传。")
+                }
+
+                // MARK: 关于
+                Section {
+                    HStack {
+                        Text("版本")
+                        Spacer()
+                        Text(Self.versionText)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text("名称")
+                        Spacer()
+                        Text("万能GPS补全")
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text("轨迹保留")
+                        Spacer()
+                        Text("90 天后降采样")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("关于")
+                } footer: {
+                    Text("补位置只写相册数据库里的位置字段，照片和视频的文件本身一个字节都不会被改动。所以 AirDrop 或导出到电脑时，文件里仍然没有 GPS。")
+                }
+            }
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .onAppear {
+                skipScreenshots = UserDefaults.standard.object(forKey: "skipScreenshots") as? Bool ?? true
+                Task { await permissions.refresh() }
+            }
+            .sheet(isPresented: $showTrackLog) {
+                TrackLogView()
+                    .environmentObject(PlaceNameCache.shared)
+            }
+            .confirmationDialog("清空全部轨迹？", isPresented: $showClearConfirm, titleVisibility: .visible) {
+                Button("清空", role: .destructive) {
+                    clearAnchors()
+                }
+            } message: {
+                Text("清空后不能再用轨迹补新的位置，已经补进相册的不受影响。")
+            }
+        }
+    }
+
+    // MARK: - 小工具
+
+    private func permissionRow(icon: String,
+                               title: String,
+                               value: String,
+                               ok: Bool,
+                               warning: String?,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: icon)
+                    .foregroundStyle(ok ? Color.green : Color.orange)
+                    .frame(width: 22)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(title)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(value)
+                            .font(.footnote)
+                            .foregroundStyle(ok ? Color.secondary : Color.orange)
+                    }
+                    if let warning {
+                        Text(warning)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func clearAnchors() {
+        let context = Persistence.shared.mainContext
+        let all = (try? context.fetch(FetchDescriptor<Anchor>())) ?? []
+        for anchor in all {
+            context.delete(anchor)
+        }
+        try? context.save()
+        recorder.refreshStats()
+    }
+
+    private static var versionText: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(version) (\(build))"
+    }
+}
