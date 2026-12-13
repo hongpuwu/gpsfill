@@ -57,7 +57,7 @@ struct PrivacyPolicyView: View {
                         bullet("不自动改你的相册，所有写入都要你手动勾选并确认")
                     }
 
-                    Text("适用版本 1.0 起 · 最后更新 2026-12-13")
+                    Text("适用版本 1.0.1 起 · 最后更新 2026-12-13")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
