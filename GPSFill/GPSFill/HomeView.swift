@@ -371,21 +371,9 @@ struct HomeView: View {
     }
 
     private var thumbnails: some View {
-        HStack(spacing: 6) {
-            ForEach(library.locatable.prefix(4)) { row in
-                AssetThumbnail(localIdentifier: row.item.localIdentifier,
-                               isVideo: row.item.isVideo,
-                               size: 46)
-            }
-            if heroCount > 4 {
-                Text("+\(heroCount - 4)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 46, height: 46)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            }
-            Spacer(minLength: 0)
-        }
+        ThumbnailStrip(items: library.locatable.prefix(12).map {
+            ThumbnailStrip.Item(id: $0.id, isVideo: $0.item.isVideo)
+        }, total: heroCount, size: 46)
     }
 
     private func legendRow(_ color: Color, _ label: String, _ value: Int) -> some View {
@@ -473,14 +461,9 @@ struct HomeView: View {
                     }
 
                     if let latest, !latest.items.isEmpty {
-                        HStack(spacing: 6) {
-                            ForEach(latest.items) { item in
-                                AssetThumbnail(localIdentifier: item.localIdentifier,
-                                               isVideo: item.isVideo,
-                                               size: 40)
-                            }
-                            Spacer(minLength: 0)
-                        }
+                        ThumbnailStrip(items: latest.items.map {
+                            ThumbnailStrip.Item(id: $0.localIdentifier, isVideo: $0.isVideo)
+                        }, total: latest.batch.count, size: 40)
                     }
                 }
                 .padding(16)
@@ -735,6 +718,52 @@ private struct StorageBanner: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(tint.opacity(0.38), lineWidth: 1)
         }
+    }
+}
+
+// MARK: - 缩略图铺满一行
+
+/// 按可用宽度尽量多放，放不下的收成「+N」。
+/// 固定 4/5 个会在宽屏上留一片空白，所以改成按容器宽度算。
+private struct ThumbnailStrip: View {
+
+    struct Item: Identifiable {
+        let id: String
+        let isVideo: Bool
+    }
+
+    let items: [Item]
+    /// 总共有多少个（可能比 items 多，多出来的显示 +N）
+    let total: Int
+    let size: CGFloat
+
+    private let spacing: CGFloat = 6
+
+    var body: some View {
+        GeometryReader { geo in
+            let capacity = max(1, Int((geo.size.width + spacing) / (size + spacing)))
+            let shown = total > capacity ? capacity - 1 : min(items.count, capacity)
+
+            HStack(spacing: spacing) {
+                ForEach(items.prefix(shown)) { item in
+                    AssetThumbnail(localIdentifier: item.id,
+                                   isVideo: item.isVideo,
+                                   size: size)
+                }
+
+                if total > shown {
+                    Text("+\(total - shown)")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: size, height: size)
+                        .background(Color(.tertiarySystemFill),
+                                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(height: size)
     }
 }
 

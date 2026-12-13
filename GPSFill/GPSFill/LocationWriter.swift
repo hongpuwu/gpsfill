@@ -287,7 +287,7 @@ final class LocationWriter: ObservableObject {
     }
 
     /// 首页用：最近补的一批 + 这几张的缩略图
-    func latestBatchSummary(previewLimit: Int = 5) -> (batch: Batch, items: [TaggedItem])? {
+    func latestBatchSummary(previewLimit: Int = 12) -> (batch: Batch, items: [TaggedItem])? {
         let context = ModelContext(Persistence.shared.container)
         var descriptor = FetchDescriptor<TagOperation>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
         descriptor.fetchLimit = 1
