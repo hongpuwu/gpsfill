@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import Photos
 
 @main
 struct GPSFillApp: App {
@@ -157,6 +158,16 @@ enum AppDebug {
 
 extension RootView {
 
+    static var debugDetailRow: MediaRow? {
+        let assets = PHAsset.fetchAssets(with: .video, options: nil)
+        guard let asset = assets.firstObject, let date = asset.creationDate else { return nil }
+        let item = MediaItem(localIdentifier: asset.localIdentifier,
+                             creationDate: date,
+                             isVideo: true,
+                             duration: asset.duration)
+        return MediaRow(item: item, match: .none)
+    }
+
     @ViewBuilder
     func debugScreen(_ name: String) -> some View {
         NavigationStack {
@@ -175,6 +186,12 @@ extension RootView {
                 }
             case "settings":
                 SettingsView()
+            case "detail":
+                if let row = Self.debugDetailRow {
+                    MediaDetailView(row: row)
+                } else {
+                    ProgressView("相册里没有视频")
+                }
             case "privacy":
                 PrivacyPolicyView()
             case "tracklog":

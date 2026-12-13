@@ -9,6 +9,7 @@ struct HomeView: View {
 
     @State private var showTrackLog = false
     @State private var showSettings = false
+    @State private var showPreciseAlert = false
 
     var body: some View {
         NavigationStack {
@@ -54,6 +55,12 @@ struct HomeView: View {
             .refreshable {
                 await library.refresh(force: true)
             }
+            .alert("高精度模式会一直开 GPS", isPresented: $showPreciseAlert) {
+                Button("知道了", role: .cancel) {}
+                Button("切回标准") { recorder.mode = .standard }
+            } message: {
+                Text("状态栏会一直显示定位箭头，耗电明显增加。适合短时间内密集记录，日常用「标准」就够。")
+            }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
             }
@@ -62,6 +69,9 @@ struct HomeView: View {
                     .environmentObject(permissions)
                     .environmentObject(library)
             }
+            // 首页是信息密度最高的卡片堆，字号放到 Accessibility 2 就够用，
+            // 再大就会把图例和缩略图挤成几行
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
     }
 
@@ -432,36 +442,59 @@ struct HomeView: View {
     @ViewBuilder
     private var historyCard: some View {
         let total = writer.totalTagged
+        let latest = writer.latestBatchSummary()
+
         if total > 0 {
             NavigationLink {
                 HistoryView()
             } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "clock.arrow.circlepath")
-                        .font(.title3)
-                        .foregroundStyle(Color.accentColor)
-                        .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.title3)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 26, height: 26)
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("已补全 \(total) 个")
-                            .font(.headline)
-                        Text("补全记录 · 可整批撤销")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("已补全 \(total) 个")
+                                .font(.headline)
+                            Text(latest.map { "最近一批 \($0.batch.count) 个 · \(batchTimeText($0.batch.createdAt))" }
+                                 ?? "补全记录 · 可整批撤销")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer(minLength: 6)
+
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .padding(.top, 4)
                     }
 
-                    Spacer(minLength: 6)
-
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 4)
+                    if let latest, !latest.items.isEmpty {
+                        HStack(spacing: 6) {
+                            ForEach(latest.items) { item in
+                                AssetThumbnail(localIdentifier: item.localIdentifier,
+                                               isVideo: item.isVideo,
+                                               size: 40)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
                 }
                 .padding(16)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private func batchTimeText(_ date: Date) -> String {
+        let day = Calendar.current.isDateInToday(date)
+            ? "今天"
+            : date.formatted(.dateTime.month().day())
+        return "\(day) \(date.formatted(date: .omitted, time: .shortened))"
     }
 
     // MARK: - 轨迹状态
@@ -507,6 +540,9 @@ struct HomeView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .onChange(of: recorder.mode) { _, mode in
+                if mode == .precise { showPreciseAlert = true }
+            }
 
             Text(recorder.mode.detail)
                 .font(.caption)

@@ -4,6 +4,7 @@ import UIKit
 import SwiftData
 import MapKit
 import CoreLocation
+import AVKit
 
 // MARK: - 列表模式
 
@@ -36,10 +37,18 @@ struct SelectView: View {
     @State private var detail: MediaRow?
     @State private var pickingPlace = false
     @State private var toast: Toast?
+    @State private var largeConfirm: LargeAction?
 
     // 分组结果缓存起来：六千多行时每次打勾都重新分组排序会明显卡
     @State private var rows: [MediaRow] = []
     @State private var sections: [DaySection] = []
+
+    /// 一次写太多会分上百批，先提醒一下
+    private enum LargeAction: Identifiable {
+        case track
+        case place
+        var id: Int { self == .track ? 0 : 1 }
+    }
 
     private struct DaySection: Identifiable {
         let day: Date
@@ -140,9 +149,27 @@ struct SelectView: View {
             guard mode == .locatable else { return }
             selected = Set(rows.filter { $0.match.confidence.defaultSelected }.map(\.id))
         }
+        .confirmationDialog("要写入 \(selected.count) 个文件",
+                            isPresented: Binding(get: { largeConfirm != nil },
+                                                 set: { if !$0 { largeConfirm = nil } }),
+                            titleVisibility: .visible) {
+            Button("继续") {
+                let action = largeConfirm
+                largeConfirm = nil
+                switch action {
+                case .track: Task { await applyTrackSelection() }
+                case .place: pickingPlace = true
+                case nil: break
+                }
+            }
+            Button("取消", role: .cancel) { largeConfirm = nil }
+        } message: {
+            Text("会分成约 \(Int(ceil(Double(selected.count) / 40.0))) 批写入，可能要几分钟，期间别退出 App。")
+        }
         .onAppear { reloadRows() }
         .onChange(of: library.revision) { _, _ in reloadRows() }
         .onChange(of: dateRange) { _, _ in reloadRows() }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     // MARK: - 一行
@@ -302,7 +329,11 @@ struct SelectView: View {
                 Spacer(minLength: 0)
 
                 Button {
-                    pickingPlace = true
+                    if selected.count > 200 {
+                        largeConfirm = .place
+                    } else {
+                        pickingPlace = true
+                    }
                 } label: {
                     Label("指定地点", systemImage: "mappin.and.ellipse")
                         .font(.footnote.weight(.medium))
@@ -313,7 +344,11 @@ struct SelectView: View {
 
                 if mode == .locatable {
                     Button {
-                        Task { await applyTrackSelection() }
+                        if selected.count > 200 {
+                            largeConfirm = .track
+                        } else {
+                            Task { await applyTrackSelection() }
+                        }
                     } label: {
                         if writer.isWorking {
                             HStack(spacing: 6) {
@@ -607,6 +642,58 @@ enum ThumbnailLoader {
     }
 }
 
+// MARK: - 视频播放
+
+/// 详情页里直接能播，而不是只给一张封面
+struct AssetVideoPlayer: View {
+
+    let localIdentifier: String
+
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        Group {
+            if let player {
+                VideoPlayer(player: player)
+            } else {
+                ZStack {
+                    Color(.secondarySystemBackground)
+                    ProgressView()
+                }
+            }
+        }
+        .frame(height: 240)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .task(id: localIdentifier) {
+            player = nil
+            if let item = await VideoLoader.playerItem(for: localIdentifier) {
+                player = AVPlayer(playerItem: item)
+            }
+        }
+        .onDisappear {
+            player?.pause()
+        }
+    }
+}
+
+enum VideoLoader {
+
+    static func playerItem(for id: String) async -> AVPlayerItem? {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil)
+        guard let asset = assets.firstObject else { return nil }
+
+        return await withCheckedContinuation { continuation in
+            let options = PHVideoRequestOptions()
+            options.deliveryMode = .automatic
+            options.isNetworkAccessAllowed = true
+
+            PHImageManager.default().requestPlayerItem(forVideo: asset, options: options) { item, _ in
+                continuation.resume(returning: item)
+            }
+        }
+    }
+}
+
 // MARK: - 详情
 
 struct MediaDetailView: View {
@@ -615,14 +702,23 @@ struct MediaDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var places: PlaceNameCache
+    @EnvironmentObject private var writer: LocationWriter
+    @EnvironmentObject private var library: MediaLibrary
+
+    @State private var pickingPlace = false
+    @State private var resultText: String?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    AssetThumbnail(localIdentifier: row.item.localIdentifier,
-                                   isVideo: row.item.isVideo,
-                                   size: 220)
+                    if row.item.isVideo {
+                        AssetVideoPlayer(localIdentifier: row.item.localIdentifier)
+                    } else {
+                        AssetThumbnail(localIdentifier: row.item.localIdentifier,
+                                       isVideo: false,
+                                       size: 220)
+                    }
 
                     VStack(spacing: 6) {
                         Text(row.date.formatted(.dateTime.year().month().day().hour().minute()))
@@ -644,6 +740,24 @@ struct MediaDetailView: View {
                     Button("关闭") { dismiss() }
                 }
             }
+            .sheet(isPresented: $pickingPlace) {
+                PlacePickerView(initialCenter: nil, count: 1) { picked in
+                    Task { await applyPlace(picked) }
+                }
+            }
+        }
+    }
+
+    private func applyPlace(_ picked: PickedPlace) async {
+        let batch = await writer.apply([LocationWriter.Target(localIdentifier: row.item.localIdentifier,
+                                                              latitude: picked.latitude,
+                                                              longitude: picked.longitude)],
+                                       source: .manualPlace)
+        if let batch {
+            library.handleWritten(ids: batch.itemIDs)
+            resultText = "已补到「\(picked.name)」"
+        } else {
+            resultText = writer.lastError ?? "写入失败"
         }
     }
 
@@ -674,6 +788,22 @@ struct MediaDetailView: View {
             }
 
             infoLine("依据", row.match.note)
+
+            Button {
+                pickingPlace = true
+            } label: {
+                Label("用指定地点补这张", systemImage: "mappin.and.ellipse")
+                    .font(.footnote.weight(.medium))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(writer.isWorking)
+
+            if let resultText {
+                Text(resultText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

@@ -25,6 +25,7 @@ final class LocationWriter: ObservableObject {
         let latitude: Double
         let longitude: Double
         let taggedAt: Date
+        var isVideo: Bool = false
 
         var id: String { localIdentifier }
     }
@@ -268,12 +269,39 @@ final class LocationWriter: ObservableObject {
             sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
         )
         guard let ops = try? context.fetch(descriptor) else { return [] }
+
+        // 顺手把「哪些是视频」查出来，缩略图上要显示播放图标
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: ops.map(\.localIdentifier), options: nil)
+        var videos: Set<String> = []
+        assets.enumerateObjects { asset, _, _ in
+            if asset.mediaType == .video { videos.insert(asset.localIdentifier) }
+        }
+
         return ops.map {
             TaggedItem(localIdentifier: $0.localIdentifier,
                        latitude: $0.latitude,
                        longitude: $0.longitude,
-                       taggedAt: $0.timestamp)
+                       taggedAt: $0.timestamp,
+                       isVideo: videos.contains($0.localIdentifier))
         }
+    }
+
+    /// 首页用：最近补的一批 + 这几张的缩略图
+    func latestBatchSummary(previewLimit: Int = 5) -> (batch: Batch, items: [TaggedItem])? {
+        let context = ModelContext(Persistence.shared.container)
+        var descriptor = FetchDescriptor<TagOperation>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
+        descriptor.fetchLimit = 1
+        guard let last = (try? context.fetch(descriptor))?.first else { return nil }
+
+        let items = items(in: last.batchID)
+        guard !items.isEmpty else { return nil }
+
+        let batch = Batch(id: last.batchID,
+                          count: items.count,
+                          source: last.source,
+                          createdAt: last.timestamp,
+                          itemIDs: items.map(\.localIdentifier))
+        return (batch, Array(items.prefix(previewLimit)))
     }
 
     /// 补过的那一张，现在相册里是什么状态（用于确认撤销是否真的生效）

@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var showTrackLog = false
     @State private var showClearConfirm = false
     @State private var showPrivacy = false
+    @State private var showPreciseAlert = false
 
     var body: some View {
         NavigationStack {
@@ -59,6 +60,9 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: recorder.mode) { _, mode in
+                        if mode == .precise { showPreciseAlert = true }
+                    }
 
                     Text(recorder.mode.detail)
                         .font(.footnote)
@@ -164,6 +168,12 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showPrivacy) {
                 PrivacyPolicyView()
+            }
+            .alert("高精度模式会一直开 GPS", isPresented: $showPreciseAlert) {
+                Button("知道了", role: .cancel) {}
+                Button("切回标准") { recorder.mode = .standard }
+            } message: {
+                Text("状态栏会一直显示定位箭头，耗电明显增加。")
             }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
