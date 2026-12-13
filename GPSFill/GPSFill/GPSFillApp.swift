@@ -147,6 +147,8 @@ extension RootView {
                 }
             case "settings":
                 SettingsView()
+            case "privacy":
+                PrivacyPolicyView()
             case "tracklog":
                 Color.clear
                     .sheet(isPresented: .constant(true)) { TrackLogView() }

@@ -158,7 +158,11 @@ struct HistoryView: View {
         pendingUndo = nil
         reload()
         await library.refresh()
-        resultMessage = count > 0 ? "已撤销 \(count) 个" : (writer.lastError ?? "没有可撤销的记录")
+        var message = count > 0 ? "已撤销 \(count) 个" : (writer.lastError ?? "没有可撤销的记录")
+        if let note = writer.lastUndoNote, count > 0 {
+            message += "（\(note)）"
+        }
+        resultMessage = message
     }
 }
 
@@ -178,6 +182,7 @@ struct BatchDetailView: View {
     @State private var meta: [String: MediaMeta] = [:]
     @State private var undoing: Set<String> = []
     @State private var showUndoAll = false
+    @State private var undoMessage: String?
 
     private struct MediaMeta {
         let date: Date?
@@ -194,6 +199,14 @@ struct BatchDetailView: View {
                 Text("\(items.count) 个 · \(batch.source.label)")
             } footer: {
                 Text("点右边「撤销」只把这一张的位置清掉，同一批的其它文件不受影响。")
+            }
+
+            if let undoMessage {
+                Section {
+                    Text(undoMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -287,12 +300,19 @@ struct BatchDetailView: View {
             onChange()
             await library.refresh()
         }
+        if let note = writer.lastUndoNote ?? writer.lastError {
+            undoMessage = note
+        }
     }
 
     private func undoAll() async {
-        let _ = await writer.undo(batchID: batch.id)
+        let count = await writer.undo(batchID: batch.id)
         onChange()
         await library.refresh()
+        if count == 0, let note = writer.lastUndoNote ?? writer.lastError {
+            undoMessage = note
+            return
+        }
         dismiss()
     }
 }

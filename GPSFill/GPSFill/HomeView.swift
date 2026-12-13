@@ -95,6 +95,8 @@ struct HomeView: View {
 
     @ViewBuilder
     private var banners: some View {
+        storageBanner
+
         let list = alerts
         if let first = list.first {
             PermissionBanner(alert: first) {
@@ -103,6 +105,26 @@ struct HomeView: View {
         }
         ForEach(Array(list.dropFirst())) { alert in
             compactNotice(alert)
+        }
+    }
+
+    @ViewBuilder
+    private var storageBanner: some View {
+        switch Persistence.shared.state {
+        case .normal:
+            EmptyView()
+
+        case .memoryOnly:
+            StorageBanner(icon: "externaldrive.badge.exclamationmark",
+                          tint: .red,
+                          title: "这次记的轨迹存不下来",
+                          message: "数据库打不开，App 退成了临时模式：能记能补，但重启之后轨迹就没了。已经补进相册的位置不受影响。")
+
+        case let .rebuilt(backupName):
+            StorageBanner(icon: "externaldrive.badge.checkmark",
+                          tint: .orange,
+                          title: "轨迹库已重建",
+                          message: "旧数据库读不了，已经原样备份成 \(backupName)，新建的库是空的。之前补进相册的位置不受影响。")
         }
     }
 
@@ -639,6 +661,43 @@ private struct PermissionBanner: View {
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(alert.tint.opacity(0.38), lineWidth: 1)
+        }
+    }
+}
+
+// MARK: - 存储告警
+
+private struct StorageBanner: View {
+
+    let icon: String
+    let tint: Color
+    let title: String
+    let message: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(tint.opacity(0.16), in: Circle())
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(tint.opacity(0.38), lineWidth: 1)
         }
     }
 }

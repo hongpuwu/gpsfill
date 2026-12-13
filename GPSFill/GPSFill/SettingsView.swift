@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var skipScreenshots = true
     @State private var showTrackLog = false
     @State private var showClearConfirm = false
+    @State private var showPrivacy = false
 
     var body: some View {
         NavigationStack {
@@ -117,6 +118,15 @@ struct SettingsView: View {
 
                 // MARK: 关于
                 Section {
+                    Button("隐私政策") { showPrivacy = true }
+
+                    HStack {
+                        Text("存储")
+                        Spacer()
+                        Text(storageText)
+                            .foregroundStyle(storageOK ? Color.secondary : Color.red)
+                    }
+
                     HStack {
                         Text("版本")
                         Spacer()
@@ -151,6 +161,9 @@ struct SettingsView: View {
             .onAppear {
                 skipScreenshots = UserDefaults.standard.object(forKey: "skipScreenshots") as? Bool ?? true
                 Task { await permissions.refresh() }
+            }
+            .sheet(isPresented: $showPrivacy) {
+                PrivacyPolicyView()
             }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
@@ -208,6 +221,16 @@ struct SettingsView: View {
         }
         try? context.save()
         recorder.refreshStats()
+    }
+
+    private var storageOK: Bool { Persistence.shared.state == .normal }
+
+    private var storageText: String {
+        switch Persistence.shared.state {
+        case .normal: return "本机数据库正常"
+        case .memoryOnly: return "临时模式，不会保存"
+        case .rebuilt: return "已重建，旧文件已备份"
+        }
     }
 
     private static var versionText: String {

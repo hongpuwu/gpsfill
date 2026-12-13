@@ -36,6 +36,8 @@ final class LocationWriter: ObservableObject {
 
     @Published private(set) var isWorking = false
     @Published private(set) var lastError: String?
+    /// 撤销时被跳过的条数说明（位置被别人改过、照片已删除等）
+    @Published private(set) var lastUndoNote: String?
     @Published private(set) var lastBatch: Batch?
 
     // MARK: - 写入
@@ -130,6 +132,7 @@ final class LocationWriter: ObservableObject {
         guard !isWorking else { return 0 }
         isWorking = true
         lastError = nil
+        lastUndoNote = nil
         defer { isWorking = false }
 
         let context = ModelContext(Persistence.shared.container)
@@ -139,23 +142,46 @@ final class LocationWriter: ObservableObject {
         guard let ops = try? context.fetch(descriptor), !ops.isEmpty else { return 0 }
 
         let assets = PHAsset.fetchAssets(withLocalIdentifiers: ops.map(\.localIdentifier), options: nil)
-        var targets: [PHAsset] = []
-        assets.enumerateObjects { asset, _, _ in
-            targets.append(asset)
-        }
+        var byID: [String: PHAsset] = [:]
+        assets.enumerateObjects { asset, _, _ in byID[asset.localIdentifier] = asset }
 
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                for asset in targets {
-                    PHAssetChangeRequest(for: asset).location = nil
-                }
-            }
-        } catch {
-            lastError = "撤销失败：\(error.localizedDescription)"
-            return 0
-        }
+        var toClear: [PHAsset] = []
+        var toDelete: [TagOperation] = []
+        var changed = 0
+        var missing = 0
 
         for op in ops {
+            guard let asset = byID[op.localIdentifier] else {
+                missing += 1
+                toDelete.append(op)          // 照片都删了，记录留着没用
+                continue
+            }
+            guard let current = asset.location else {
+                toDelete.append(op)          // 已经被清过了，只收记录
+                continue
+            }
+            if isStillOurs(current, at: op) {
+                toClear.append(asset)
+                toDelete.append(op)
+            } else {
+                changed += 1                 // 这个位置后来被别人改过，不能动
+            }
+        }
+
+        if !toClear.isEmpty {
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    for asset in toClear {
+                        PHAssetChangeRequest(for: asset).location = nil
+                    }
+                }
+            } catch {
+                lastError = "撤销失败：\(error.localizedDescription)"
+                return 0
+            }
+        }
+
+        for op in toDelete {
             context.delete(op)
         }
         try? context.save()
@@ -163,40 +189,69 @@ final class LocationWriter: ObservableObject {
         if lastBatch?.id == batchID {
             lastBatch = nil
         }
-        return targets.count
+
+        var notes: [String] = []
+        if changed > 0 { notes.append("有 \(changed) 个的位置后来被改过，没有动") }
+        if missing > 0 { notes.append("有 \(missing) 个已经不在相册里") }
+        lastUndoNote = notes.isEmpty ? nil : notes.joined(separator: "；")
+
+        return toClear.count
     }
 
-    /// 撤销单条：把这一张的位置清掉，日志也删掉
+    /// 撤销单条。
+    /// 只有「相册里现在这个位置还是我们写的那一个」才清；
+    /// 用户后来手动改过的，一律不碰。
     func undoItem(_ localIdentifier: String) async -> Bool {
         guard !isWorking else { return false }
         isWorking = true
         lastError = nil
+        lastUndoNote = nil
         defer { isWorking = false }
-
-        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil)
-        guard let asset = assets.firstObject else {
-            lastError = "这张已经不在相册里了"
-            return false
-        }
-
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest(for: asset).location = nil
-            }
-        } catch {
-            lastError = "撤销失败：\(error.localizedDescription)"
-            return false
-        }
 
         let context = ModelContext(Persistence.shared.container)
         let descriptor = FetchDescriptor<TagOperation>(
             predicate: #Predicate { $0.localIdentifier == localIdentifier }
         )
-        if let ops = try? context.fetch(descriptor) {
+        let ops = (try? context.fetch(descriptor)) ?? []
+        guard let op = ops.first else {
+            lastError = "没有这条补全记录"
+            return false
+        }
+
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: [localIdentifier], options: nil)
+        guard let asset = assets.firstObject else {
             for op in ops { context.delete(op) }
             try? context.save()
+            lastUndoNote = "这张已经不在相册里了，记录已清理"
+            return true
         }
+
+        if let current = asset.location {
+            guard isStillOurs(current, at: op) else {
+                lastError = "这个位置后来被改过，没有撤销"
+                return false
+            }
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest(for: asset).location = nil
+                }
+            } catch {
+                lastError = "撤销失败：\(error.localizedDescription)"
+                return false
+            }
+        }
+
+        for op in ops {
+            context.delete(op)
+        }
+        try? context.save()
         return true
+    }
+
+    /// 相册里现在的位置，是不是当初我们写进去的那个（允许一点误差）
+    private func isStillOurs(_ location: CLLocation, at op: TagOperation) -> Bool {
+        let written = CLLocation(latitude: op.latitude, longitude: op.longitude)
+        return location.distance(from: written) <= 80
     }
 
     /// 某一批里都补了哪些

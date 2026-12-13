@@ -404,6 +404,9 @@ struct SelectView: View {
                         if count > 0 {
                             selected = []
                         }
+                        if let note = writer.lastUndoNote ?? writer.lastError {
+                            showToast(Toast(text: note, batchID: nil))
+                        }
                     }
                 }
                 .font(.footnote.weight(.semibold))

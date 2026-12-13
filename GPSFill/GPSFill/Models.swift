@@ -195,6 +195,18 @@ final class TagOperation {
 
 // MARK: - 持久化容器
 
+/// 数据库到底开在哪，决定了轨迹能不能活过这次启动
+enum StorageState: Equatable {
+    /// 一切正常
+    case normal
+    /// 旧库读不了，已把原文件改名备份并新建一个空库
+    case rebuilt(backupName: String)
+    /// 磁盘库打不开，退化到内存库：写得进去，但重启就没了
+    case memoryOnly
+
+    var isProblem: Bool { self != .normal }
+}
+
 /// 单例容器：SwiftUI 和后台唤醒的采集器共用同一个库
 @MainActor
 final class Persistence {
@@ -202,6 +214,8 @@ final class Persistence {
     static let shared = Persistence()
 
     let container: ModelContainer
+    /// 建库异常时不能装没事——轨迹是几个月的积累
+    private(set) var state: StorageState = .normal
 
     var mainContext: ModelContext { container.mainContext }
 
@@ -219,18 +233,23 @@ final class Persistence {
         let storeURL = URL.applicationSupportDirectory.appending(path: "default.store")
         let stamp = Int(Date().timeIntervalSince1970)
         let backupURL = URL.applicationSupportDirectory.appending(path: "default-backup-\(stamp).store")
+        var moved = false
         for suffix in ["", "-shm", "-wal"] {
             let source = URL(filePath: storeURL.path + suffix)
             guard FileManager.default.fileExists(atPath: source.path) else { continue }
-            try? FileManager.default.moveItem(at: source, to: URL(filePath: backupURL.path + suffix))
+            if (try? FileManager.default.moveItem(at: source, to: URL(filePath: backupURL.path + suffix))) != nil {
+                moved = true
+            }
         }
         if let container = try? ModelContainer(for: Self.schema,
                                                configurations: [ModelConfiguration(schema: Self.schema)]) {
             self.container = container
+            if moved { state = .rebuilt(backupName: backupURL.lastPathComponent) }
         } else {
             self.container = try! ModelContainer(for: Self.schema,
                                                  configurations: [ModelConfiguration(schema: Self.schema,
                                                                                      isStoredInMemoryOnly: true)])
+            state = .memoryOnly
         }
     }
 }
