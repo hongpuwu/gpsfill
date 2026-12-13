@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import CoreLocation
 
 // MARK: - 采集来源
 
@@ -77,6 +78,10 @@ struct AnchorPoint: Sendable, Hashable, Identifiable {
 
     var id: String { "\(timestamp.timeIntervalSince1970)-\(latitude)-\(longitude)" }
     var isValid: Bool { horizontalAccuracy > 0 && horizontalAccuracy < 500 }
+
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
 }
 
 // MARK: - 停留段（由锚点推导，不单独存库）

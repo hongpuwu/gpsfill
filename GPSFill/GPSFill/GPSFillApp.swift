@@ -147,6 +147,9 @@ extension RootView {
                 }
             case "settings":
                 SettingsView()
+            case "tracklog":
+                Color.clear
+                    .sheet(isPresented: .constant(true)) { TrackLogView() }
             case "daterange":
                 // 等扫描完再建，否则候选是空的
                 if library.allUnmatched.isEmpty {
