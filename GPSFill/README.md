@@ -70,6 +70,13 @@ Xcode 顶部设备栏选 **BHiPhone**，按 `⌘R`。
 
 ## 命令行构建 / 装真机
 
+先拿到设备 UDID（插上线后二选一）：
+
+```bash
+xcrun devicectl list devices        # 看 Identifier 那一列
+system_profiler SPUSBDataType | grep -A2 "iPhone"   # 或者这里
+```
+
 需要先让 `xcodebuild` 找到 Xcode（本机默认指向 CommandLineTools）：
 
 ```bash
@@ -80,15 +87,15 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 # 编到真机
 xcodebuild -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
   -configuration Debug \
-  -destination 'platform=iOS,id=00008150-000E79340AC0401C' \
+  -destination 'platform=iOS,id=<你的设备UDID>' \
   -derivedDataPath /tmp/gpsfill-device -allowProvisioningUpdates build
 
 # 装上去
-xcrun devicectl device install app --device 00008150-000E79340AC0401C \
+xcrun devicectl device install app --device <你的设备UDID> \
   /tmp/gpsfill-device/Build/Products/Debug-iphoneos/GPSFill.app
 
 # 启动（手机必须已解锁）
-xcrun devicectl device process launch --device 00008150-000E79340AC0401C com.hongfeng.gpsfill
+xcrun devicectl device process launch --device <你的设备UDID> com.hongfeng.gpsfill
 ```
 
 模拟器：
@@ -149,7 +156,7 @@ iOS 没法用命令行点屏幕。要核对某个页面的真实渲染，直接�
 
 ```bash
 DEVICECTL_CHILD_GPSFILL_SHOW=list xcrun devicectl device process launch \
-  --device 00008150-000E79340AC0401C --terminate-existing com.hongfeng.gpsfill
+  --device <你的设备UDID> --terminate-existing com.hongfeng.gpsfill
 ```
 
 | 值 | 落到哪个页面 |
