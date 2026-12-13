@@ -1,5 +1,19 @@
+# Xcode 构建产物
 build/
+build-*/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+*.xcarchive
+*.dSYM/
+*.o
+*.pcm
+*.dia
+*.swiftmodule
+*.app/
+
+# macOS
 .DS_Store
+
+# 本地调试产物
+*.orig
