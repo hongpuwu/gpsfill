@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081725"/>
+      <stop offset="0.5" stop-color="#0A2E3B"/>
+      <stop offset="1" stop-color="#0A4A48"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.15" cy="0.05" r="0.8">
+      <stop offset="0" stop-color="#7DD3FC" stop-opacity="0.14"/>
+      <stop offset="0.55" stop-color="#7DD3FC" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#7DD3FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.9" cy="0.92" r="0.62">
+      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#5EEAD4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="photo" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#12717B"/>
+      <stop offset="0.6" stop-color="#0B4651"/>
+      <stop offset="1" stop-color="#062631"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFA66E"/>
+      <stop offset="0.5" stop-color="#FF7D67"/>
+      <stop offset="1" stop-color="#F84B69"/>
+    </linearGradient>
+    <filter id="frameShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="28" stdDeviation="34" flood-color="#001014" flood-opacity="0.5"/>
+    </filter>
+    <filter id="pinShadow" x="-60%" y="-40%" width="220%" height="200%">
+      <feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#001014" flood-opacity="0.46"/>
+    </filter>
+    <clipPath id="windowClip"><rect x="270" y="220" width="440" height="440" rx="18"/></clipPath>
+  </defs>
+
+
+  <g transform="rotate(-7 512 480)">
+    <rect x="230" y="180" width="520" height="600" rx="36" fill="#FFF7E9" filter="url(#frameShadow)"/>
+    <rect x="270" y="220" width="440" height="440" rx="18" fill="url(#photo)"/>
+    <g clip-path="url(#windowClip)">
+      <circle cx="376" cy="318" r="54" fill="#FFD08A"/>
+      <circle cx="376" cy="318" r="54" fill="none" stroke="#FFEAC4" stroke-opacity="0.3" stroke-width="3"/>
+      <path d="M270 554 L392 424 L472 504 L578 380 L710 538 L710 660 L270 660 Z" fill="#0C5C63"/>
+      <path d="M270 590 L360 518 L462 594 L596 466 L710 588 L710 660 L270 660 Z" fill="#07414A"/>
+      <path d="M276 244 Q276 226 294 226 H400 Q294 276 276 410 Z" fill="#FFFFFF" opacity="0.04"/>
+    </g>
+    <rect x="270" y="220" width="440" height="440" rx="18" fill="none" stroke="#E9D9C2" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+
+  <g filter="url(#pinShadow)">
+    <path d="M708 850 C 692 812 558 676 558 520 C 558 406 624 336 708 336 C 792 336 858 406 858 520 C 858 676 724 812 708 850 Z" fill="url(#pin)"/>
+    <path d="M708 834 C 692 798 574 668 574 522 C 574 416 636 352 708 352 C 780 352 842 416 842 522 C 842 668 724 798 708 834 Z" fill="none" stroke="#FFD2B8" stroke-opacity="0.16" stroke-width="3"/>
+    <circle cx="708" cy="512" r="57" fill="#0A2630"/>
+    <circle cx="708" cy="512" r="57" fill="none" stroke="#FFF7E9" stroke-opacity="0.95" stroke-width="9"/>
+    <path d="M678 512 L700 534 L742 486" fill="none" stroke="#FFF7E9" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
