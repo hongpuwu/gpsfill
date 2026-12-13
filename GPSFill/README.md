@@ -120,27 +120,43 @@ xcodebuild -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
   -derivedDataPath /tmp/gpsfill-dd build CODE_SIGNING_ALLOWED=NO
 ```
 
+跑单元测试（匹配算法、常去地点聚类）：
+
+```bash
+xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+  -derivedDataPath /tmp/gpsfill-dd CODE_SIGNING_ALLOWED=NO
+```
+
+推上去后 GitHub Actions 也会跑一遍编译 + 测试（`.github/workflows/ios.yml`）。
+
 ---
 
 ## 代码结构
 
 | 文件 | 干什么 |
 |---|---|
-| `GPSFillApp.swift` | 入口、`AppDelegate`（后台唤醒时先准备好采集器）、`RootView` |
-| `Models.swift` | SwiftData 模型：`Anchor` 轨迹点、`MediaRecord`、`TagOperation`；`Persistence` 单例容器 |
-| `TrackRecorder.swift` | 轨迹采集。SLC + CLVisit + Wake & Fix（最多 6 秒、精度 ≤60m 即停） |
-| `ScanService.swift` | `LibraryScanner` 扫相册 + `MediaLibrary` 把扫描和匹配串起来 |
-| `Matcher.swift` | 时间 → 位置。停留段 / 前后插值 / 单侧最近点 → 置信度 |
-| `PlaceNameCache.swift` | 坐标反查地名，100m 网格缓存并落盘 |
-| `LocationWriter.swift` | 写入相册 + 按批次撤销（核心就一句 `PHAssetChangeRequest(for:).location = ...`） |
-| `PlacePickerView.swift` | 指定地点：地名搜索 + 地图拖准星 |
-| `HistoryView.swift` | 补全记录，整批撤销 |
-| `HomeView.swift` | 首页 |
-| `SelectView.swift` | 只读候选列表 + 详情 + 轨迹明细 |
-| `OnboardingView.swift` | 授权引导 |
-| `Permissions.swift` | 照片 / 定位授权状态 |
-
----
+| `GPSFillApp.swift` | 入口、`AppDelegate`（后台唤醒时先准备好采集器）、`RootView`、调试直达 |
+| `Models.swift` | `Anchor` / `TagOperation`、`ScanRange`、`TrackMode`、`Persistence`（含存储状态）、`GPSFillSchemaV1` 迁移计划 |
+| `Permissions.swift` | 照片/定位授权状态与「授权 or 去设置」的统一入口 |
+| `TrackRecorder.swift` | 显著位置变化 + 停留点 + 唤醒补定位，去重与 90 天降采样 |
+| `ScanService.swift` | 相册扫描、`MediaLibrary`（匹配结果、增量刷新、相册变化监听） |
+| `Matcher.swift` | 时间 → 轨迹的匹配规则（停留段 / 插值 / 单侧最近点） |
+| `LocationWriter.swift` | 分批写入、整批/单条撤销、撤销前的位置校验 |
+| `PlaceNameCache.swift` | 坐标反查地名，内存 + 落盘缓存，防抖写盘 |
+| `HomeView.swift` | 首页：可补全卡片、权限/存储提醒、最近补全、轨迹状态 |
+| `SelectView.swift` | 候选列表：多选、按天分组、日期筛选、底部操作栏 |
+| `MediaRowView.swift` | 列表行、缩略图加载、视频播放器 |
+| `MediaDetailView.swift` | 详情：预览/播放、置信度、坐标、单张指定地点 |
+| `TrackLogView.swift` | 轨迹明细：路线图 + 按天列表 |
+| `DateRangeSheet.swift` | 日期范围筛选 |
+| `PlacePickerView.swift` | 指定地点：搜索联想、地图拖准星、常去地点 |
+| `FrequentPlaces.swift` | 从轨迹聚类出常去地点 |
+| `HistoryView.swift` | 补全记录、批次详情、撤销 |
+| `SettingsView.swift` | 设置页 |
+| `PrivacyPolicyView.swift` | 应用内隐私政策 |
+| `PrivacyInfo.xcprivacy` | 隐私清单（不追踪、不收集，声明 UserDefaults） |
+| `GPSFillTests/` | 单元测试：`Matcher`、`FrequentPlaces` |
 
 ## 常见错误
 

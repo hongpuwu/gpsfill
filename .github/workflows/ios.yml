@@ -1,0 +1,38 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | head -20
+
+      - name: 编译
+        run: |
+          xcodebuild build \
+            -project GPSFill/GPSFill.xcodeproj \
+            -scheme GPSFill \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 测试
+        run: |
+          # 不同 runner 上模拟器型号不一样，取第一台可用的 iPhone
+          DEVICE=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "使用模拟器 $DEVICE"
+          xcodebuild test \
+            -project GPSFill/GPSFill.xcodeproj \
+            -scheme GPSFill \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            CODE_SIGNING_ALLOWED=NO

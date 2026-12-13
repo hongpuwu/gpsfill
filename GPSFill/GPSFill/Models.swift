@@ -193,6 +193,20 @@ final class TagOperation {
     }
 }
 
+// MARK: - 模型版本
+
+/// 现在只有 V1。以后加字段就加 V2 + 迁移阶段，
+/// 不要再依赖「建库失败 → 改名备份重建」那条兜底路。
+enum GPSFillSchemaV1: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
+    static var models: [any PersistentModel.Type] { [Anchor.self, TagOperation.self] }
+}
+
+enum GPSFillMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [GPSFillSchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
+}
+
 // MARK: - 持久化容器
 
 /// 数据库到底开在哪，决定了轨迹能不能活过这次启动
@@ -219,11 +233,17 @@ final class Persistence {
 
     var mainContext: ModelContext { container.mainContext }
 
-    private static let schema = Schema([Anchor.self, TagOperation.self])
+    private static let schema = Schema(versionedSchema: GPSFillSchemaV1.self)
+
+    private static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        return try ModelContainer(for: schema,
+                                  migrationPlan: GPSFillMigrationPlan.self,
+                                  configurations: [configuration])
+    }
 
     private init() {
-        if let container = try? ModelContainer(for: Self.schema,
-                                               configurations: [ModelConfiguration(schema: Self.schema)]) {
+        if let container = try? Self.makeContainer() {
             self.container = container
             return
         }
@@ -241,14 +261,11 @@ final class Persistence {
                 moved = true
             }
         }
-        if let container = try? ModelContainer(for: Self.schema,
-                                               configurations: [ModelConfiguration(schema: Self.schema)]) {
+        if let container = try? Self.makeContainer() {
             self.container = container
             if moved { state = .rebuilt(backupName: backupURL.lastPathComponent) }
         } else {
-            self.container = try! ModelContainer(for: Self.schema,
-                                                 configurations: [ModelConfiguration(schema: Self.schema,
-                                                                                     isStoredInMemoryOnly: true)])
+            self.container = try! Self.makeContainer(inMemory: true)
             state = .memoryOnly
         }
     }
