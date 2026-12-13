@@ -295,7 +295,13 @@ struct SelectView: View {
                         Task { await applyTrackSelection() }
                     } label: {
                         if writer.isWorking {
-                            ProgressView().tint(.white)
+                            HStack(spacing: 6) {
+                                ProgressView().tint(.white)
+                                if let p = writer.lastProgress {
+                                    Text("\(p.done)/\(p.total)")
+                                        .font(.footnote)
+                                }
+                            }
                         } else {
                             Text("补全 \(selected.count) 个")
                         }
@@ -324,13 +330,8 @@ struct SelectView: View {
             return
         }
 
-        if let batch = await writer.apply(targets, source: .track) {
-            selected.removeAll()
-            await library.refresh()
-            showToast(Toast(text: "已补全 \(batch.count) 个", batchID: batch.id))
-        } else if let error = writer.lastError {
-            showToast(Toast(text: error, batchID: nil))
-        }
+        let batch = await writer.apply(targets, source: .track)
+        await report(batch, prefix: "已补全")
     }
 
     // MARK: - 写入：指定地点
@@ -345,10 +346,22 @@ struct SelectView: View {
                                   longitude: picked.longitude)
         }
 
-        if let batch = await writer.apply(targets, source: .manualPlace) {
+        let batch = await writer.apply(targets, source: .manualPlace)
+        let count = batch?.count ?? 0
+        await report(batch, prefix: batch == nil ? "写入失败" : "已把 \(count) 个补到 \(picked.name)")
+    }
+
+    /// 统一处理写入结果：全成功 / 部分成功 / 全失败
+    private func report(_ batch: LocationWriter.Batch?, prefix: String) async {
+        if let batch {
             selected.removeAll()
             await library.refresh()
-            showToast(Toast(text: "已把 \(batch.count) 个补到 \(picked.name)", batchID: batch.id))
+            if let warning = writer.lastError {
+                // 部分失败：告诉用户有几个没成，剩下的可以撤销
+                showToast(Toast(text: "\(prefix)（\(warning)）", batchID: batch.id))
+            } else {
+                showToast(Toast(text: prefix, batchID: batch.id))
+            }
         } else if let error = writer.lastError {
             showToast(Toast(text: error, batchID: nil))
         }

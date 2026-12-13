@@ -15,6 +15,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     rangePicker
+                    limitedBanner
                     heroCard
                     secondaryCards
                     historyCard
@@ -70,6 +71,38 @@ struct HomeView: View {
             }
         }
         .pickerStyle(.segmented)
+    }
+
+    // MARK: - 有限照片权限
+
+    @ViewBuilder
+    private var limitedBanner: some View {
+        if permissions.photoStatus == .limited {
+            Button {
+                permissions.openSettings()
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("只授权了部分照片")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("现在只能看到你选中的那几张。改成「完全访问」，才能看到全部缺位置的文件。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Text("去设置")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.accentColor)
+                }
+                .padding(14)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     // MARK: - 主卡片

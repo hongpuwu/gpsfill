@@ -1,6 +1,7 @@
 import SwiftUI
 import MapKit
 import CoreLocation
+import SwiftData
 
 // MARK: - 选中的地点
 
@@ -34,6 +35,9 @@ struct PlacePickerView: View {
     @StateObject private var model = PlacePickerModel()
 
     @State private var camera: MapCameraPosition = .automatic
+    @State private var frequent: [FrequentPlace] = []
+    /// 订阅地名缓存，地名解析完成时 chip 才会刷新
+    @ObservedObject private var places = PlaceNameCache.shared
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -43,6 +47,10 @@ struct PlacePickerView: View {
 
                 VStack(spacing: 0) {
                     searchBar
+
+                    if !frequent.isEmpty, !searchFocused {
+                        frequentRow
+                    }
 
                     if searchFocused, !model.query.isEmpty {
                         resultList
@@ -60,6 +68,8 @@ struct PlacePickerView: View {
                 }
             }
             .task {
+                loadFrequentPlaces()
+
                 if case .automatic = camera {
                     if let center = initialCenter {
                         camera = .region(Self.nearbyRegion(center))
@@ -71,6 +81,13 @@ struct PlacePickerView: View {
                 model.prepare(center: initialCenter)
             }
         }
+    }
+
+    private func loadFrequentPlaces() {
+        let context = ModelContext(Persistence.shared.container)
+        let descriptor = FetchDescriptor<Anchor>(sortBy: [SortDescriptor(\.timestamp, order: .forward)])
+        let anchors = (try? context.fetch(descriptor)) ?? []
+        frequent = FrequentPlaces.compute(from: anchors.map(\.point))
     }
 
     private static func nearbyRegion(_ center: CLLocationCoordinate2D) -> MKCoordinateRegion {
@@ -105,6 +122,44 @@ struct PlacePickerView: View {
                 .allowsHitTesting(false)
         }
         .ignoresSafeArea(edges: .bottom)
+    }
+
+    // MARK: - 常去地点
+
+    private var frequentRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(frequent) { place in
+                    Button {
+                        camera = .region(MKCoordinateRegion(center: place.coordinate,
+                                                            latitudinalMeters: 400,
+                                                            longitudinalMeters: 400))
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: place.days >= 3 ? "house.fill" : "mappin.circle.fill")
+                                .font(.caption)
+                            Text(placeTitle(place))
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+        }
+    }
+
+    private func placeTitle(_ place: FrequentPlace) -> String {
+        if let name = places.name(latitude: place.latitude, longitude: place.longitude) {
+            return name
+        }
+        places.request(latitude: place.latitude, longitude: place.longitude)
+        return "去过 \(place.days) 天的地方"
     }
 
     // MARK: - 搜索
@@ -390,6 +445,93 @@ final class PlacePickerModel: ObservableObject {
     }
 
     private func distance(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        CLLocation(latitude: a.latitude, longitude: a.longitude)
+            .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
+    }
+}
+
+// MARK: - 常去地点
+
+/// 从轨迹里聚类出来的「老去的地方」。
+/// 不用用户手动收藏，也不需要联网——纯粹从自己的轨迹点推。
+struct FrequentPlace: Identifiable, Sendable {
+    let latitude: Double
+    let longitude: Double
+    /// 在这片区域一共待了多久（分钟）
+    let dwellMinutes: Int
+    /// 有记录的天数
+    let days: Int
+    let lastSeen: Date
+    let sampleCount: Int
+
+    var id: String { String(format: "%.4f,%.4f", latitude, longitude) }
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+}
+
+enum FrequentPlaces {
+
+    /// 300 米内算同一个地方；累计停留 20 分钟以上才算「常去」
+    private static let radius: Double = 300
+    private static let minDwell: TimeInterval = 20 * 60
+    /// 两次记录间隔超过 30 分钟就不算连续停留
+    private static let maxGap: TimeInterval = 30 * 60
+
+    static func compute(from anchors: [AnchorPoint], limit: Int = 5) -> [FrequentPlace] {
+        let points = anchors.filter(\.isValid).sorted { $0.timestamp < $1.timestamp }
+        guard points.count >= 2 else { return [] }
+
+        // 贪心聚类：拿第一个点当种子，把附近还没归类的都吸进来
+        var remaining = points
+        var clusters: [[AnchorPoint]] = []
+
+        while let seed = remaining.first {
+            var cluster = [seed]
+            remaining.removeFirst()
+            var index = 0
+            while index < remaining.count {
+                if distance(seed, remaining[index]) <= radius {
+                    cluster.append(remaining.remove(at: index))
+                } else {
+                    index += 1
+                }
+            }
+            clusters.append(cluster)
+        }
+
+        var places: [FrequentPlace] = []
+        for cluster in clusters {
+            guard cluster.count >= 2 else { continue }
+
+            let sorted = cluster.sorted { $0.timestamp < $1.timestamp }
+            var dwell: TimeInterval = 0
+            for i in 1..<sorted.count {
+                let gap = sorted[i].timestamp.timeIntervalSince(sorted[i - 1].timestamp)
+                dwell += min(gap, maxGap)
+            }
+            guard dwell >= minDwell else { continue }
+
+            let count = Double(sorted.count)
+            let lat = sorted.reduce(0) { $0 + $1.latitude } / count
+            let lon = sorted.reduce(0) { $0 + $1.longitude } / count
+            let days = Set(sorted.map { Calendar.current.startOfDay(for: $0.timestamp) }).count
+
+            places.append(FrequentPlace(latitude: lat,
+                                        longitude: lon,
+                                        dwellMinutes: Int(dwell / 60),
+                                        days: days,
+                                        lastSeen: sorted.last?.timestamp ?? Date(),
+                                        sampleCount: sorted.count))
+        }
+
+        return places
+            .sorted { $0.dwellMinutes > $1.dwellMinutes }
+            .prefix(limit)
+            .map { $0 }
+    }
+
+    private static func distance(_ a: AnchorPoint, _ b: AnchorPoint) -> Double {
         CLLocation(latitude: a.latitude, longitude: a.longitude)
             .distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
     }

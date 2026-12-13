@@ -127,42 +127,6 @@ enum Confidence: String, Codable, Sendable, Comparable {
     }
 }
 
-// MARK: - 媒体处理状态
-
-enum MediaStatus: String, Codable {
-    case pending      // 缺位置，待处理
-    case tagged       // 已补全
-    case skipped      // 主动跳过
-    case failed       // 处理失败
-}
-
-// MARK: - 媒体索引：记录已处理过的资产，避免重复
-
-@Model
-final class MediaRecord {
-    @Attribute(.unique) var localIdentifier: String
-    var creationDate: Date?
-    var isVideo: Bool
-    var statusRaw: String
-    var appliedLatitude: Double?
-    var appliedLongitude: Double?
-    var confidenceRaw: String?
-    var lastChecked: Date
-
-    init(localIdentifier: String,
-         creationDate: Date?,
-         isVideo: Bool,
-         statusRaw: String = MediaStatus.pending.rawValue,
-         confidenceRaw: String? = nil) {
-        self.localIdentifier = localIdentifier
-        self.creationDate = creationDate
-        self.isVideo = isVideo
-        self.statusRaw = statusRaw
-        self.confidenceRaw = confidenceRaw
-        self.lastChecked = Date()
-    }
-}
-
 // MARK: - 写入来源
 
 enum TagSource: String, Codable, Sendable {
@@ -236,7 +200,7 @@ final class Persistence {
 
     var mainContext: ModelContext { container.mainContext }
 
-    private static let schema = Schema([Anchor.self, MediaRecord.self, TagOperation.self])
+    private static let schema = Schema([Anchor.self, TagOperation.self])
 
     private init() {
         if let container = try? ModelContainer(for: Self.schema,
@@ -245,10 +209,15 @@ final class Persistence {
             return
         }
 
-        // 结构对不上就重建（开发期常见），重建也失败就退到内存库，至少能跑
+        // 结构对不上：把旧库改名备份再重建。
+        // 绝对不能直接删——里面可能是用户几个月的轨迹。
         let storeURL = URL.applicationSupportDirectory.appending(path: "default.store")
+        let stamp = Int(Date().timeIntervalSince1970)
+        let backupURL = URL.applicationSupportDirectory.appending(path: "default-backup-\(stamp).store")
         for suffix in ["", "-shm", "-wal"] {
-            try? FileManager.default.removeItem(at: URL(filePath: storeURL.path + suffix))
+            let source = URL(filePath: storeURL.path + suffix)
+            guard FileManager.default.fileExists(atPath: source.path) else { continue }
+            try? FileManager.default.moveItem(at: source, to: URL(filePath: backupURL.path + suffix))
         }
         if let container = try? ModelContainer(for: Self.schema,
                                                configurations: [ModelConfiguration(schema: Self.schema)]) {

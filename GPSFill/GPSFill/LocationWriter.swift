@@ -40,13 +40,24 @@ final class LocationWriter: ObservableObject {
 
     // MARK: - 写入
 
-    /// 返回实际写成功的数量
+    /// 每批写多少个。
+    /// 一次 performChanges 是原子的，500 个里有一个坏的就全废；
+    /// 分小批写，坏的那批只有一小撮失败，其它照常落地。
+    private static let chunkSize = 40
+
+    @Published private(set) var lastProgress: (done: Int, total: Int)?
+
+    /// 返回实际写成功的批次；一个都没写成返回 nil
     @discardableResult
     func apply(_ targets: [Target], source: TagSource) async -> Batch? {
         guard !targets.isEmpty, !isWorking else { return nil }
         isWorking = true
         lastError = nil
-        defer { isWorking = false }
+        lastProgress = (0, targets.count)
+        defer {
+            isWorking = false
+            lastProgress = nil
+        }
 
         // 用 reduce 而不是 Dictionary(uniqueKeysWithValues:)：万一有重复 id 不该崩
         let byID = targets.reduce(into: [String: Target]()) { $0[$1.localIdentifier] = $1 }
@@ -65,22 +76,39 @@ final class LocationWriter: ObservableObject {
         }
 
         let batchID = UUID()
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                for item in pending {
-                    let request = PHAssetChangeRequest(for: item.asset)
-                    request.location = CLLocation(latitude: item.target.latitude,
-                                                  longitude: item.target.longitude)
+        var written: [(asset: PHAsset, target: Target)] = []
+        var failedChunks = 0
+        var firstError: String?
+
+        for chunk in pending.chunked(into: Self.chunkSize) {
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    for item in chunk {
+                        let request = PHAssetChangeRequest(for: item.asset)
+                        request.location = CLLocation(latitude: item.target.latitude,
+                                                      longitude: item.target.longitude)
+                    }
                 }
+                written.append(contentsOf: chunk)
+            } catch {
+                failedChunks += 1
+                if firstError == nil { firstError = error.localizedDescription }
             }
-        } catch {
-            lastError = "写入失败：\(error.localizedDescription)"
+            lastProgress = (written.count, pending.count)
+        }
+
+        guard !written.isEmpty else {
+            lastError = "写入失败：\(firstError ?? "未知原因")"
             return nil
         }
 
-        // 写成功才记账，撤销时按 batchID 整批回滚
+        if failedChunks > 0 {
+            lastError = "有 \(pending.count - written.count) 个没写成（\(firstError ?? "未知原因")），其余 \(written.count) 个已经补上了。"
+        }
+
+        // 写成功才记账，撤销时按 batchID 回滚
         let context = ModelContext(Persistence.shared.container)
-        for item in pending {
+        for item in written {
             context.insert(TagOperation(batchID: batchID,
                                         localIdentifier: item.asset.localIdentifier,
                                         latitude: item.target.latitude,
@@ -91,7 +119,7 @@ final class LocationWriter: ObservableObject {
         }
         try? context.save()
 
-        let batch = Batch(id: batchID, count: pending.count, source: source, createdAt: Date())
+        let batch = Batch(id: batchID, count: written.count, source: source, createdAt: Date())
         lastBatch = batch
         return batch
     }
@@ -338,3 +366,14 @@ extension LocationWriter {
     }
 }
 #endif
+
+// MARK: - 分块
+
+extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        guard size > 0 else { return [self] }
+        return stride(from: 0, to: count, by: size).map {
+            Array(self[$0..<Swift.min($0 + size, count)])
+        }
+    }
+}
