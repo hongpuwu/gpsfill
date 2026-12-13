@@ -15,6 +15,11 @@ final class TrackRecorder: NSObject, ObservableObject {
 
     // 唤醒后补定位的时长/精度门槛
     private static let fixTimeout: TimeInterval = 6
+
+    // 去重阈值：还在原地时，多久 / 多远算「换了个地方」
+    private static let sameSpotWindow: TimeInterval = 5 * 60
+    private static let sameSpotRadius: Double = 40
+
     private static let goodAccuracy: CLLocationAccuracy = 60
     private static let wakeAccuracy: CLLocationAccuracy = 80
 
@@ -107,7 +112,8 @@ final class TrackRecorder: NSObject, ObservableObject {
     /// 打开 App 时补一枪，间隔至少 3 分钟
     func fixOnLaunch() {
         guard mode != .precise else { return }
-        if let last = lastStored?.timestamp, Date().timeIntervalSince(last) < 180 { return }
+        // lastAnchorDate 是刚 refreshStats 从库里读出来的，比内存里的 lastStored 可靠
+        if let last = lastAnchorDate, Date().timeIntervalSince(last) < 180 { return }
         beginFix(reason: .launch)
     }
 
@@ -182,27 +188,15 @@ final class TrackRecorder: NSObject, ObservableObject {
                                 horizontalAccuracy: location.horizontalAccuracy,
                                 source: source)
 
-        if let last = lastStored, !shouldKeep(point, than: last) {
-            // 精度没变好、位置没动，就不重复写
-            return
-        }
-
         guard let container else { return }
         let context = ModelContext(container)
 
-        // 同一个点、同一时刻只写一次（进程被系统反复拉起时也安全）
-        let lower = point.timestamp.addingTimeInterval(-5)
-        let upper = point.timestamp.addingTimeInterval(5)
-        var near = FetchDescriptor<Anchor>(
-            predicate: #Predicate { $0.timestamp >= lower && $0.timestamp <= upper }
-        )
-        near.fetchLimit = 8
-        if let existing = try? context.fetch(near),
-           existing.contains(where: { anchor in
-               abs(anchor.timestamp.timeIntervalSince(point.timestamp)) < 5 &&
-               CLLocation(latitude: anchor.latitude, longitude: anchor.longitude)
-                   .distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude)) < 60
-           }) {
+        // 跟「库里最新的一条」比，而不是跟内存里的 lastStored 比。
+        // 进程被反复拉起时 lastStored 是空的，那样会每次都白写一个点。
+        var newest = FetchDescriptor<Anchor>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
+        newest.fetchLimit = 1
+        if let previous = (try? context.fetch(newest))?.first?.point,
+           !shouldKeep(point, than: previous) {
             return
         }
 
@@ -224,14 +218,23 @@ final class TrackRecorder: NSObject, ObservableObject {
         }
     }
 
+    /// 这条要不要写进库
+    ///
+    /// 换个地方就记；还在原地时，只有精度「明显」变好才值得再记一条——
+    /// 否则坐着不动一下午会攒出几百个同坐标的点，纯属噪音。
     private func shouldKeep(_ new: AnchorPoint, than old: AnchorPoint) -> Bool {
         let gap = abs(new.timestamp.timeIntervalSince(old.timestamp))
         let moved = distance(new, old)
-        // 2 分钟内、移动不到 40m，且精度没变好 → 丢掉
-        if gap < 120 && moved < 40 && new.horizontalAccuracy >= old.horizontalAccuracy {
-            return false
-        }
-        return true
+
+        // 时间隔得够久、或者人动了 → 记
+        if gap >= Self.sameSpotWindow || moved >= Self.sameSpotRadius { return true }
+
+        // 还在原地：精度要变好 2 米以上、且幅度超过 10% 才算有进步
+        let improvedBy = old.horizontalAccuracy - new.horizontalAccuracy
+        let ratio = old.horizontalAccuracy > 0
+            ? new.horizontalAccuracy / old.horizontalAccuracy
+            : 1
+        return improvedBy >= 2 && ratio <= 0.9
     }
 
     private func distance(_ a: AnchorPoint, _ b: AnchorPoint) -> Double {
