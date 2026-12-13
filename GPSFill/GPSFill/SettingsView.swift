@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var showClearConfirm = false
     @State private var showPrivacy = false
     @State private var showPreciseAlert = false
+    @State private var showMailAlert = false
 
     var body: some View {
         NavigationStack {
@@ -124,6 +125,8 @@ struct SettingsView: View {
                 Section {
                     Button("隐私政策") { showPrivacy = true }
 
+                    Button("反馈") { openFeedback() }
+
                     HStack {
                         Text("存储")
                         Spacer()
@@ -173,6 +176,12 @@ struct SettingsView: View {
             } message: {
                 Text("状态栏会一直显示定位箭头，耗电明显增加。")
             }
+            .alert("没找到可用的邮件 App", isPresented: $showMailAlert) {
+                Button("复制邮箱地址") { FeedbackMail.copyAddress() }
+                Button("好", role: .cancel) {}
+            } message: {
+                Text("可以手动发到 \(FeedbackMail.address)。在「设置 → 邮件」里添加账户后，这个按钮会直接打开写好的草稿。")
+            }
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
                     .environmentObject(PlaceNameCache.shared)
@@ -219,6 +228,15 @@ struct SettingsView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private func openFeedback() {
+        let context = [
+            "照片权限": permissions.photoStatusText,
+            "定位权限": permissions.locationStatusText,
+            "已采集轨迹点": "\(recorder.anchorCount)",
+        ]
+        FeedbackMail.open(context: context) { showMailAlert = true }
     }
 
     private func clearAnchors() {

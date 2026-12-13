@@ -20,7 +20,9 @@ iOS App。后台记录你走过的位置，你打开 App 勾选缺位置的照�
 ✅ 数据安全：撤销前校验位置是否被改过、建库异常不再静默降级、隐私清单与应用内隐私政策
 ✅ 单元测试（Matcher / FrequentPlaces）+ GitHub Actions 编译与测试
 
-⬜ 上架前还差：隐私政策的公网 URL、国内区 ICP 备案
+✅ 支持站已就位：https://hongpuwu.github.io/gpsfill/ （隐私政策 / 帮助 / 反馈）
+
+⬜ 上架前还差：国内区 ICP 备案
 
 **能真正补了。** 写入只改相册数据库里的位置字段，照片和视频的文件本身一个字节都不动。
 
@@ -162,6 +164,7 @@ xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 | `SettingsView.swift` | 设置页 |
 | `PrivacyPolicyView.swift` | 应用内隐私政策 |
 | `PrivacyInfo.xcprivacy` | 隐私清单（不追踪、不收集，声明 UserDefaults） |
+| `FeedbackMail.swift` | 「设置 → 反馈」：拼 `mailto:`，把版本、机型、权限状态填进草稿。App 不上传任何东西 |
 | `GPSFillTests/` | 单元测试：`Matcher`、`FrequentPlaces` |
 
 ## 常见错误

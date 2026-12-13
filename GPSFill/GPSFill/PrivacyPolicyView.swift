@@ -39,6 +39,17 @@ struct PrivacyPolicyView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
+                    section("反馈邮件") {
+                        Text("设置里的「反馈」按钮只是打开你自己的邮件 App，收件人和版本信息已经填好。App 本身不发送、不上传任何内容，发不发由你决定。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("邮件里会有：你写的内容、App 版本、iOS 版本、机型、区域，以及权限状态和轨迹点数量。只用来定位问题，随时可以要求删除。")
+                            .font(.footnote)
+                            .foregroundStyle(.tertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     section("不做什么") {
                         bullet("不需要注册，没有账号体系")
                         bullet("不收集 IDFA / IDFV 等设备标识")

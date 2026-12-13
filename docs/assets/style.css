@@ -1,0 +1,109 @@
+/* 万能GPS补全 · 支持站
+   跟 App 内保持同一套 iOS 观感：系统字体、分组背景、圆角卡片。
+   没有外部字体和 CDN，国内打开也快。 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --text: #000000;
+  --muted: #6e6e73;
+  --line: #e3e3e8;
+  --accent: #0071e3;
+  --radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #ffffff;
+    --muted: #98989d;
+    --line: #2c2c2e;
+    --accent: #0a84ff;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.7 -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.wrap { max-width: 700px; margin: 0 auto; padding: 28px 20px 72px; }
+
+/* 顶栏 */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 44px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); font-size: 17px; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.top nav { display: flex; gap: 18px; font-size: 15px; }
+
+/* 标题 */
+h1 { font-size: 40px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 18px; font-weight: 700; }
+.lead { font-size: 19px; line-height: 1.65; color: var(--muted); margin: 0 0 28px; }
+
+/* 卡片 */
+.cards { display: grid; gap: 14px; margin: 32px 0; }
+.card { background: var(--card); border-radius: var(--radius); padding: 20px 22px; }
+.card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+
+/* 按钮 */
+.btn {
+  display: inline-block; background: var(--text); color: var(--bg);
+  padding: 13px 24px; border-radius: 12px; font-weight: 600; font-size: 16px;
+}
+.btn:hover { text-decoration: none; opacity: 0.85; }
+.pill { display: inline-block; background: var(--card); color: var(--muted); padding: 10px 18px; border-radius: 12px; font-size: 15px; }
+
+/* 正文 */
+section { background: var(--card); border-radius: var(--radius); padding: 24px 22px; margin: 14px 0; }
+section h2 { font-size: 21px; margin: 0 0 12px; font-weight: 650; }
+section h3 { font-size: 17px; margin: 22px 0 8px; font-weight: 600; }
+section p, section li { font-size: 16px; line-height: 1.75; }
+section ul { padding-left: 22px; margin: 10px 0; }
+section > p:last-child, section > ul:last-child { margin-bottom: 0; }
+
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 15px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 14px; }
+th:first-child, td:first-child { min-width: 84px; }
+tr:last-child td { border-bottom: 0; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.93em;
+  overflow-wrap: break-word;
+}
+
+/* FAQ */
+details { background: var(--card); border-radius: 12px; margin-bottom: 10px; }
+details summary { cursor: pointer; padding: 16px 18px; font-weight: 600; font-size: 16px; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: "＋"; float: right; color: var(--muted); font-weight: 400; }
+details[open] summary::after { content: "－"; }
+details .ans { padding: 0 18px 18px; color: var(--muted); font-size: 15px; line-height: 1.75; }
+details .ans p { margin: 0 0 8px; }
+details .ans p:last-child { margin-bottom: 0; }
+
+footer {
+  margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 20px;
+}
+
+.mail { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; word-break: break-all; }
+
+@media (max-width: 520px) {
+  h1 { font-size: 32px; }
+  .lead { font-size: 17px; }
+  .top nav { font-size: 14px; gap: 14px; }
+  section { padding: 20px 18px; }
+}

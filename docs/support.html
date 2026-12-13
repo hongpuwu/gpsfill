@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>支持与反馈 · 万能GPS补全</title>
+<meta name="description" content="万能GPS补全的使用问题、常见错误和反馈方式。">
+<link rel="canonical" href="https://hongpuwu.github.io/gpsfill/support.html">
+<link rel="icon" href="assets/icon-180.png" sizes="180x180">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="./">
+      <img src="assets/icon-180.png" alt="">
+      万能GPS补全
+    </a>
+    <nav>
+      <a href="privacy.html">隐私政策</a>
+      <a href="support.html">支持与反馈</a>
+    </nav>
+  </header>
+
+  <h1>支持与反馈</h1>
+  <p class="lead">这个 App 是我一个人做的。遇到问题、有想要的功能，直接发邮件给我，一般 2–3 天内会回。</p>
+
+  <section>
+    <h2>发邮件</h2>
+    <p>App 里也有入口：<strong>设置 → 关于 → 反馈</strong>。从那里点开，版本号和机型会自动填好。</p>
+    <p style="margin:22px 0">
+      <a class="btn" href="mailto:hpuwu@163.com?subject=%E4%B8%87%E8%83%BDGPS%E8%A1%A5%E5%85%A8%20%E5%8F%8D%E9%A6%88">写一封反馈邮件</a>
+    </p>
+    <p>或者手动复制地址：</p>
+    <p><span class="mail">hpuwu@163.com</span></p>
+  </section>
+
+  <section>
+    <h2>这样写，我最快能修</h2>
+    <ul>
+      <li><strong>机型 + iOS 版本</strong>（比如 iPhone 17 / iOS 18.2）</li>
+      <li><strong>在哪一步出的问题</strong>（授权 / 看轨迹 / 扫描相册 / 勾选 / 补全 / 撤销）</li>
+      <li><strong>你期望发生什么，实际发生了什么</strong></li>
+      <li>能截图或录屏就更好，特别是报错和数字不对的地方</li>
+    </ul>
+    <p style="color:var(--muted);font-size:15px">
+      不用附照片原图，也不用发轨迹文件。App 不会自动上传任何东西，邮件里的信息都是你自己写的。
+    </p>
+  </section>
+
+  <h2 style="margin:40px 0 14px;font-size:21px">常见问题</h2>
+
+  <details>
+    <summary>轨迹一直是 0，怎么办？</summary>
+    <div class="ans">
+      <p>先确认定位权限是<strong>「始终允许」</strong>。只给「使用 App 期间」的话，App 一关就不再记录，轨迹基本是空的。</p>
+      <p>然后要真的移动：系统大约在<strong>移动超过 500 米</strong>、或者进出常去地点时才会叫醒 App 记一个点。在家里待一天，数字不会涨。</p>
+      <p>状态栏偶尔闪一下定位箭头是正常的，那是后台唤醒在工作。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>轨迹有数字了，但照片还是补不上？</summary>
+    <div class="ans">
+      <p>匹配靠的是「照片的拍摄时间和轨迹的时间对得上」。以下几种情况会匹配不到：</p>
+      <ul>
+        <li>照片拍摄时 App 没在记轨迹（没装、没授权、手机关机）</li>
+        <li>照片本身已经带位置 —— 这种会被自动跳过，不是漏掉了</li>
+        <li>照片在「没轨迹的」那一栏，需要手动指定地点</li>
+        <li>照片在 iCloud 里没下载到本地，扫不到</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>补全了，但在相册里看不到位置？</summary>
+    <div class="ans">
+      <p>在「照片」App 里打开这张图，向上滑动看信息面板，地图会出现在那里。</p>
+      <p>如果你开了 iCloud 照片，要等它把这条变更同步完；同一账号的其它设备也要等一会儿。</p>
+      <p>写入改的是相册数据库里的位置字段，<strong>不会写进文件本身</strong>，所以把照片 AirDrop 出去、或者从「文件」App 导出，位置还是不会跟着走 —— 这是有意设计的。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>已经有 GPS 的照片会被覆盖吗？</summary>
+    <div class="ans">
+      <p>不会。判定标准就是「这张有没有位置」，有的直接跳过，也没有提供覆盖开关。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>补错了怎么撤销？</summary>
+    <div class="ans">
+      <p>补完的当下，屏幕底部会浮出一条「已补全 N 个 · 撤销」，<strong>8 秒内</strong>点「撤销」就能整批撤掉。</p>
+      <p>错过了也没关系：首页点「已补全 N 个」进补全记录，可以按批次撤销。撤销前会先校验这张照片的位置有没有被别的东西改过，改过的不动，避免误删你自己设的位置。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>照片和视频的原文件会被改坏吗？画质会掉吗？</summary>
+    <div class="ans">
+      <p>不会。App 只写相册数据库里的位置字段，原文件一个字节都不动。</p>
+      <p>所以没有画质损失，也不会让 iCloud 重新上传整张照片，更不会改变文件格式或拍摄时间。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>装 App 之前的照片怎么补？</summary>
+    <div class="ans">
+      <p>轨迹从装好 App 那天才开始记，更早的照片永远匹配不到，会出现在首页「没轨迹的」里。</p>
+      <p>点进去，先用顶部的日期筛选收窄到某几天（比如某次出行），全选，然后用左下角的「指定地点」—— 搜索地名，或者在地图上拖动准星——一次把这批补完。</p>
+      <p>建议一次处理一段时间，别一口气全选三年，那会把所有照片塞到同一个坐标上。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>耗电吗？</summary>
+    <div class="ans">
+      <p>标准模式下，每次被系统叫醒最多定位 6 秒，精度到 60 米立刻停。一天下来 GPS 总时长通常在 4 分钟以内。</p>
+      <p>设置里可以切到「高精度」，但那会一直开着 GPS，耗电明显增加，一般不需要。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>状态栏一直有定位箭头？</summary>
+    <div class="ans">
+      <p>闪几秒就消失是正常的后台唤醒。如果一直显示，多半是切到了「高精度」模式，去设置里切回「标准」。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>换手机会把轨迹带过去吗？</summary>
+    <div class="ans">
+      <p>不会。轨迹只存在这台手机上，既不上传也不同步，换机就是从零开始记。</p>
+      <p>已经补进相册的位置不受影响 —— 那已经是相册自己的数据了，会跟着 iCloud 照片走。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>怎么清空数据？</summary>
+    <div class="ans">
+      <p>两个地方都行：首页 →「看轨迹明细」→ 右上角「清空」；或者 设置 → 数据 → 清空轨迹数据。</p>
+      <p>只清轨迹点，已经补进相册的位置不受影响。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>App 会收集我的数据吗？</summary>
+    <div class="ans">
+      <p>不会。没有账号、没有服务器、没有第三方 SDK，位置和照片都不上传。App Privacy 标签是 Data Not Collected。</p>
+      <p>唯一的网络请求是你系统自带的地图服务在查地名，App 自己不记录也不上传。细节见 <a href="privacy.html">隐私政策</a>。</p>
+    </div>
+  </details>
+
+  <footer>
+    <a href="./">首页</a>
+    <a href="privacy.html">隐私政策</a>
+    <a href="https://github.com/hongpuwu/gpsfill">GitHub</a>
+    <span>© 2026 万能GPS补全</span>
+  </footer>
+
+</div>
+</body>
+</html>
