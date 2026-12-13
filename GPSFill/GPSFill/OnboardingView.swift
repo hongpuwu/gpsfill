@@ -17,24 +17,22 @@ struct OnboardingView: View {
                     detail: "要选「完全访问」。这样才能看到哪些照片和视频缺位置，也才能把地点写回去。",
                     done: permissions.photosFull,
                     partial: permissions.photoStatus == .limited,
-                    actionTitle: permissions.photoStatus == .limited ? "改成完全访问" : "授权照片",
-                    action: {
-                        if permissions.photoStatus == .limited {
-                            permissions.openSettings()
-                        } else {
-                            Task { await permissions.requestPhotos() }
-                        }
-                    }
+                    actionTitle: photosActionTitle,
+                    action: { Task { await permissions.requestPhotosAccess() } },
+                    fallbackTitle: permissions.photoStatus == .notDetermined ? "没看到弹窗？去设置手动打开" : nil,
+                    fallbackAction: permissions.photoStatus == .notDetermined ? { permissions.openSettings() } : nil
                 )
 
                 stepCard(
                     index: 2,
                     title: "定位「始终允许」",
-                    detail: "这是核心。选了始终允许，你出门拍照时系统会在移动时叫醒 App 记一个位置点；只选「使用期间」，关掉 App 就断了。",
+                    detail: locationDetail,
                     done: permissions.hasAlwaysLocation,
                     partial: permissions.locationStatus == .authorizedWhenInUse,
-                    actionTitle: "授权定位",
-                    action: { Task { await permissions.requestLocation() } }
+                    actionTitle: locationActionTitle,
+                    action: { Task { await permissions.requestLocationAccess() } },
+                    fallbackTitle: permissions.locationStatus == .notDetermined ? "没看到弹窗？去设置手动打开" : nil,
+                    fallbackAction: permissions.locationStatus == .notDetermined ? { permissions.openSettings() } : nil
                 )
 
                 stepCard(
@@ -68,6 +66,39 @@ struct OnboardingView: View {
     }
 
     // MARK: - 头部
+
+    // 被拒绝之后系统不会再弹授权框，按钮必须换成「去设置」，
+    // 否则用户点下去毫无反应，只能以为 App 坏了。
+
+    private var photosActionTitle: String {
+        switch permissions.photoStatus {
+        case .notDetermined: return "授权照片"
+        case .limited: return "改成完全访问"
+        default: return "去设置打开照片权限"
+        }
+    }
+
+    private var locationDetail: String {
+        switch permissions.locationStatus {
+        case .denied:
+            return "系统里已经把定位关掉了，App 没法再弹授权框。到「设置 › 隐私与安全性 › 定位服务」打开「万能GPS补全」并选「始终允许」；如果最上面的「定位服务」总开关也是关的，先把它打开。"
+        case .restricted:
+            return "定位被系统限制住了（家长控制、屏幕使用时间或公司设备管理），App 没法弹授权框，也没法绕开。"
+        case .authorizedWhenInUse:
+            return "现在是「使用期间」。关掉 App 就停止记录，那段时间拍的照片补不上；改成「始终允许」才管用。"
+        default:
+            return "这是核心。选了始终允许，你出门拍照时系统会在移动时叫醒 App 记一个位置点；只选「使用期间」，关掉 App 就断了。"
+        }
+    }
+
+    private var locationActionTitle: String {
+        switch permissions.locationStatus {
+        case .notDetermined: return "授权定位"
+        case .authorizedWhenInUse: return "去设置改成「始终允许」"
+        case .restricted: return "去设置看看"
+        default: return "去设置打开定位"
+        }
+    }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -125,7 +156,9 @@ struct OnboardingView: View {
         done: Bool,
         partial: Bool,
         actionTitle: String?,
-        action: (() -> Void)?
+        action: (() -> Void)?,
+        fallbackTitle: String? = nil,
+        fallbackAction: (() -> Void)? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
@@ -173,6 +206,16 @@ struct OnboardingView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
                 .disabled(permissions.isRequesting)
+            }
+
+            if !done, let fallbackTitle, let fallbackAction {
+                Button(action: fallbackAction) {
+                    Text(fallbackTitle)
+                        .font(.caption)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
             }
         }
         .padding(16)

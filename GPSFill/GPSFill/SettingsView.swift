@@ -24,13 +24,7 @@ struct SettingsView: View {
                         value: permissions.photoStatusText,
                         ok: permissions.photosFull,
                         warning: permissions.photosFull ? nil : "只能处理「完全访问」下的文件",
-                        action: {
-                            if permissions.photoStatus == .notDetermined {
-                                Task { await permissions.requestPhotos() }
-                            } else {
-                                permissions.openSettings()
-                            }
-                        }
+                        action: { Task { await permissions.requestPhotosAccess() } }
                     )
 
                     permissionRow(
@@ -39,13 +33,7 @@ struct SettingsView: View {
                         value: permissions.locationStatusText,
                         ok: permissions.hasAlwaysLocation,
                         warning: permissions.hasAlwaysLocation ? nil : "关掉 App 就记不到轨迹",
-                        action: {
-                            if permissions.locationStatus == .notDetermined {
-                                Task { await permissions.requestLocation() }
-                            } else {
-                                permissions.openSettings()
-                            }
-                        }
+                        action: { Task { await permissions.requestLocationAccess() } }
                     )
 
                     if !permissions.hasPreciseAccuracy {

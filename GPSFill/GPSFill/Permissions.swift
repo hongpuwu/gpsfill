@@ -130,6 +130,28 @@ final class PermissionStore: ObservableObject {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
     }
+
+    // MARK: - 「授权」按钮该干什么
+    //
+    // 系统授权框只在「从没问过」的时候才会弹。用户拒绝过、或者被家长控制
+    // 之类的限制挡住之后，再调 request 不会有任何反应——按钮看起来就是「点了没反应」。
+    // 所以这两个入口统一判断：没问过去弹框，问过了只能去设置。
+
+    func requestLocationAccess() async {
+        if locationStatus == .notDetermined {
+            await requestLocation()
+        } else {
+            openSettings()
+        }
+    }
+
+    func requestPhotosAccess() async {
+        if photoStatus == .notDetermined {
+            await requestPhotos()
+        } else {
+            openSettings()
+        }
+    }
 }
 
 // MARK: - 取当前最上层 VC（给有限相册选择器用）
