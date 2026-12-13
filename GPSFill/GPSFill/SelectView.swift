@@ -443,37 +443,40 @@ struct AssetThumbnail: View {
     @State private var image: UIImage?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(.tertiarySystemFill))
-
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            } else {
-                Image(systemName: isVideo ? "video" : "photo")
-                    .font(.system(size: size * 0.3))
-                    .foregroundStyle(.tertiary)
+        // 先用一个固定尺寸的空视图占位，图片放进 overlay 里排版。
+        // 这样再长的图（整屏截图那种 9:19.5）也只能在这个方框内参与布局，
+        // 溢出的部分最后由容器级别的 clipShape 统一裁掉——
+        // 以前是在 Image 自己身上 clip，长图会把整个行撑破。
+        Color.clear
+            .frame(width: size, height: size)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: isVideo ? "video" : "photo")
+                        .font(.system(size: size * 0.3))
+                        .foregroundStyle(.tertiary)
+                }
             }
-
-            if isVideo {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white)
-                    .padding(4)
-                    .background(.black.opacity(0.45), in: Circle())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(3)
+            .background(Color(.tertiarySystemFill))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                if isVideo {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white)
+                        .padding(4)
+                        .background(.black.opacity(0.45), in: Circle())
+                        .padding(3)
+                }
             }
-        }
-        .frame(width: size, height: size)
-        .task(id: localIdentifier) {
-            guard image == nil else { return }
-            image = await ThumbnailLoader.load(id: localIdentifier,
-                                               size: CGSize(width: size * 2, height: size * 2))
-        }
+            .task(id: localIdentifier) {
+                guard image == nil else { return }
+                image = await ThumbnailLoader.load(id: localIdentifier,
+                                                   size: CGSize(width: size * 2, height: size * 2))
+            }
     }
 }
 

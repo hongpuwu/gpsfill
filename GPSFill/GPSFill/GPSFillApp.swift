@@ -42,7 +42,13 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if permissions.isReady {
+            if permissions.isReady, let screen = AppDebug.pendingScreen {
+                debugScreen(screen)
+                    .environmentObject(permissions)
+                    .environmentObject(library)
+                    .environmentObject(places)
+                    .environmentObject(writer)
+            } else if permissions.isReady {
                 HomeView()
                     .environmentObject(permissions)
                     .environmentObject(library)
@@ -89,6 +95,41 @@ struct RootView: View {
         .onChange(of: permissions.locationStatus) { _, status in
             if status == .authorizedAlways || status == .authorizedWhenInUse {
                 recorder.startMonitoring()
+            }
+        }
+    }
+}
+
+// MARK: - 调试直达
+
+/// 真机上没法用命令行点屏幕。想核对某个页面的真实渲染，
+/// 就用 DEVICECTL_CHILD_GPSFILL_SHOW=<名字> 启动，直接落到那一页。
+/// Release 里 pendingScreen 恒为 nil，这段代码会被优化掉。
+enum AppDebug {
+
+    static var pendingScreen: String? {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["GPSFILL_SHOW"]
+        #else
+        nil
+        #endif
+    }
+}
+
+extension RootView {
+
+    @ViewBuilder
+    func debugScreen(_ name: String) -> some View {
+        NavigationStack {
+            switch name {
+            case "waiting":
+                SelectView(mode: .unmatched)
+            case "history":
+                HistoryView()
+            case "place":
+                PlacePickerView(initialCenter: nil, count: 12) { _ in }
+            default:
+                SelectView(mode: .locatable)
             }
         }
     }

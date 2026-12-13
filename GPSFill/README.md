@@ -140,3 +140,30 @@ xcodebuild -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 App 沙盒 `Library/Application Support/default.store`（SwiftData）。
 
 想清空重来：App 里首页 →「看轨迹明细」→ 右上角「清空」。
+
+---
+
+## 真机调试小工具（只在 Debug 包里）
+
+iOS 没法用命令行点屏幕。要核对某个页面的真实渲染，直接用环境变量把 App 启动到那一页：
+
+```bash
+DEVICECTL_CHILD_GPSFILL_SHOW=list xcrun devicectl device process launch \
+  --device 00008150-000E79340AC0401C --terminate-existing com.hongfeng.gpsfill
+```
+
+| 值 | 落到哪个页面 |
+|---|---|
+| `list`（或不填） | 能补的（候选列表） |
+| `waiting` | 没轨迹的 |
+| `history` | 补全记录 |
+| `place` | 指定地点（地图选点） |
+
+Release 包里 `AppDebug.pendingScreen` 恒为 `nil`，这段入口会被编译掉，不会带上架。
+
+另有一个写入/撤销自检（同样是 Debug only）：
+
+```bash
+DEVICECTL_CHILD_GPSFILL_SELFTEST=1 xcrun devicectl device process launch ...
+# 结果写到 App 沙盒 Documents/selftest.txt
+```
