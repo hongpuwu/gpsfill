@@ -1425,6 +1425,22 @@
         }
       }
     },
+    "只在系统因为显著位置变化叫醒 App 时记一个点，不开 GPS，几乎不耗电。代价是两点之间可能隔几百米，按轨迹补出来的位置会粗一些。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only records a point when the system wakes the app for a significant location change. No GPS, almost no battery use — but points can be hundreds of meters apart, so track-based locations are coarser."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在系统因为显著位置变化叫醒 App 时记一个点，不开 GPS，几乎不耗电。代价是两点之间可能隔几百米，按轨迹补出来的位置会粗一些。"
+          }
+        }
+      }
+    },
     "只授权了部分照片": {
       "localizations": {
         "en": {
@@ -2365,6 +2381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖动地图，把准星对准目标位置"
+          }
+        }
+      }
+    },
+    "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location stays on continuously and the arrow stays in the status bar, which costs noticeable battery. In exchange you get a denser, more precise track — best for short sessions, then switch back to Standard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。"
           }
         }
       }
@@ -3757,6 +3789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。标准模式下每次最多定 6 秒，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。"
+          }
+        }
+      }
+    },
+    "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。每次最多补 6 秒高精度定位，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system wakes the app when you move about 500 m, or arrive at / leave a frequent place. Each wake-up takes at most 6 seconds of precise location and stops at 60 m accuracy; total GPS time is usually under 4 minutes a day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。每次最多补 6 秒高精度定位，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。"
           }
         }
       }

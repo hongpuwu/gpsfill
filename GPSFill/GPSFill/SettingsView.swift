@@ -202,11 +202,11 @@ struct SettingsView: View {
     private var trackFooterText: String {
         switch recorder.mode {
         case .saver:
-            return "只在系统因为显著位置变化叫醒 App 时记一个点，不开 GPS，几乎不耗电。代价是两点之间可能隔几百米，按轨迹补出来的位置会粗一些。"
+            return String(localized: "只在系统因为显著位置变化叫醒 App 时记一个点，不开 GPS，几乎不耗电。代价是两点之间可能隔几百米，按轨迹补出来的位置会粗一些。")
         case .standard:
-            return "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。每次最多补 6 秒高精度定位，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。"
+            return String(localized: "系统会在你移动约 500 米、或进出常去地点时叫醒 App 记一个点。每次最多补 6 秒高精度定位，精度到 60 米立刻停，一天下来 GPS 总时长通常在 4 分钟以内。")
         case .precise:
-            return "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。"
+            return String(localized: "持续开着定位，状态栏会一直显示箭头，耗电明显；换来的是更密、更准的轨迹。适合短时间需要精确记录的时候用，日常建议切回标准。")
         }
     }
 
