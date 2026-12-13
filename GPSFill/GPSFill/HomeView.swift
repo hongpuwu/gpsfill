@@ -18,8 +18,8 @@ struct HomeView: View {
                     banners
                     rangePicker
                     heroCard
-                    secondaryCards
                     historyCard
+                    secondaryCards
                     trackCard
                     footer
                 }
