@@ -28,6 +28,7 @@
 		2B3C4D00000000000000004A /* MatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatcherTests.swift; sourceTree = "<group>"; };
 		2B3C4D00000000000000004D /* FrequentPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequentPlacesTests.swift; sourceTree = "<group>"; };
 		2B3C4D000000000000000051 /* QuotaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaTests.swift; sourceTree = "<group>"; };
+		2B3C4D000000000000000053 /* GPSFill.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = GPSFill.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -68,6 +69,7 @@
 				2B3C4D000000000000000003 /* GPSFill */,
 				2B3C4D000000000000000004 /* Products */,
 				2B3C4D00000000000000004C /* GPSFillTests */,
+				2B3C4D000000000000000053 /* GPSFill.storekit */,
 			);
 			sourceTree = "<group>";
 		};
