@@ -1,0 +1,43 @@
+{
+  "identifier" : "7C2E3B1A-9D4F-4C6A-B2E1-5A8F0D3C7B91",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "38",
+      "familyShareable" : false,
+      "internalID" : "1000000001",
+      "localizations" : [
+        {
+          "description" : "解锁后可无限补充照片和视频的位置",
+          "displayName" : "完整版",
+          "locale" : "zh_CN"
+        },
+        {
+          "description" : "Unlimited location fills for photos and videos",
+          "displayName" : "Full Version",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.hongfeng.gpsfill.pro",
+      "referenceName" : "Full Version",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "zh_CN",
+    "_storefront" : "CHN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

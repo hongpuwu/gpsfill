@@ -3,12 +3,13 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		2B3C4D00000000000000004B /* MatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000004A /* MatcherTests.swift */; };
 		2B3C4D00000000000000004E /* FrequentPlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D00000000000000004D /* FrequentPlacesTests.swift */; };
+		2B3C4D000000000000000052 /* QuotaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3C4D000000000000000051 /* QuotaTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -21,24 +22,16 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXTargetDependency section */
-		2B3C4D000000000000000045 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 2B3C4D000000000000000005 /* GPSFill */;
-			targetProxy = 2B3C4D000000000000000046 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXFileReference section */
 		2B3C4D000000000000000006 /* GPSFill.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GPSFill.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		2B3C4D00000000000000001B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2B3C4D000000000000000041 /* GPSFillTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GPSFillTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2B3C4D00000000000000004A /* MatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatcherTests.swift; sourceTree = "<group>"; };
 		2B3C4D00000000000000004D /* FrequentPlacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequentPlacesTests.swift; sourceTree = "<group>"; };
+		2B3C4D000000000000000051 /* QuotaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		2B3C4D000000000000000050 /* Exceptions for "GPSFill" folder in "GPSFill" target */ = {
+		2B3C4D000000000000000050 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -47,8 +40,19 @@
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		2B3C4D000000000000000003 /* GPSFill */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (2B3C4D000000000000000050 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = GPSFill; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		2B3C4D000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B3C4D000000000000000043 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -67,14 +71,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		2B3C4D000000000000000003 /* GPSFill */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				2B3C4D000000000000000050 /* Exceptions for "GPSFill" folder in "GPSFill" target */,
-			);
-			path = GPSFill;
-			sourceTree = "<group>";
-		};
 		2B3C4D000000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -89,6 +85,7 @@
 			children = (
 				2B3C4D00000000000000004A /* MatcherTests.swift */,
 				2B3C4D00000000000000004D /* FrequentPlacesTests.swift */,
+				2B3C4D000000000000000051 /* QuotaTests.swift */,
 			);
 			path = GPSFillTests;
 			sourceTree = "<group>";
@@ -155,7 +152,7 @@
 			};
 			buildConfigurationList = 2B3C4D00000000000000000A /* Build configuration list for PBXProject "GPSFill" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = "en";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -181,25 +178,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXResourcesBuildPhase section */
-
-/* Begin PBXSourcesBuildPhase section */
-		2B3C4D000000000000000042 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				2B3C4D00000000000000004B /* MatcherTests.swift in Sources */,
-				2B3C4D00000000000000004E /* FrequentPlacesTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		2B3C4D000000000000000043 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		2B3C4D000000000000000044 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -207,7 +185,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+/* End PBXResourcesBuildPhase section */
 
+/* Begin PBXSourcesBuildPhase section */
 		2B3C4D000000000000000007 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -215,7 +195,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		2B3C4D000000000000000042 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B3C4D00000000000000004B /* MatcherTests.swift in Sources */,
+				2B3C4D00000000000000004E /* FrequentPlacesTests.swift in Sources */,
+				2B3C4D000000000000000052 /* QuotaTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2B3C4D000000000000000045 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B3C4D000000000000000005 /* GPSFill */;
+			targetProxy = 2B3C4D000000000000000046 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		2B3C4D00000000000000000B /* Debug */ = {

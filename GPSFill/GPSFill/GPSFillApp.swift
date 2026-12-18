@@ -65,6 +65,7 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: permissions.isReady)
         .task(id: permissions.isReady) {
+            ProStore.shared.start()
             await permissions.refresh()
             recorder.refreshStats()
 
@@ -192,6 +193,8 @@ extension RootView {
                 } else {
                     ProgressView("相册里没有视频")
                 }
+            case "paywall":
+                PaywallView()
             case "privacy":
                 PrivacyPolicyView()
             case "tracklog":

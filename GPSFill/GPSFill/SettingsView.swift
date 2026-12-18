@@ -8,12 +8,14 @@ struct SettingsView: View {
     @EnvironmentObject private var library: MediaLibrary
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var recorder = TrackRecorder.shared
+    @ObservedObject private var pro = ProStore.shared
 
     @State private var skipScreenshots = true
     @State private var showTrackLog = false
     @State private var showClearConfirm = false
     @State private var showPrivacy = false
     @State private var showMailAlert = false
+    @State private var showPaywall = false
 
     var body: some View {
         NavigationStack {
@@ -84,6 +86,35 @@ struct SettingsView: View {
                     Text("轨迹采集")
                 } footer: {
                     Text(trackFooterText)
+                }
+
+                // MARK: 购买
+                Section {
+                    HStack {
+                        Text("完整版")
+                        Spacer()
+                        Text(pro.isPro ? String(localized: "已解锁") : String(localized: "免费版"))
+                            .foregroundStyle(pro.isPro ? Color.green : Color.secondary)
+                    }
+
+                    if !pro.isPro {
+                        HStack {
+                            Text("免费额度")
+                            Spacer()
+                            Text("\(pro.freeUsed)/\(pro.freeLimit)")
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Button("解锁完整版") { showPaywall = true }
+
+                        Button("恢复购买") {
+                            Task { await pro.restore() }
+                        }
+                    }
+                } header: {
+                    Text("购买")
+                } footer: {
+                    Text("免费版最多补 100 张照片和视频；一次买断后不限数量，换手机可用同一个 Apple ID 恢复。")
                 }
 
                 // MARK: 扫描
@@ -165,6 +196,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showPrivacy) {
                 PrivacyPolicyView()
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView()
             }
             .alert("没找到可用的邮件 App", isPresented: $showMailAlert) {
                 Button("复制邮箱地址") { FeedbackMail.copyAddress() }

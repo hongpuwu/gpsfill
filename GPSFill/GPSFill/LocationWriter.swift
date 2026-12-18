@@ -80,12 +80,23 @@ final class LocationWriter: ObservableObject {
             return nil
         }
 
+        // 免费额度：买断前最多再补 N 张。界面已经拦过，这里是兜底
+        let pro = ProStore.shared
+        let allowedCount = pro.isPro ? pending.count : min(pending.count, pro.remainingFree)
+        guard allowedCount > 0 else {
+            lastError = String(localized: "免费额度已经用完（\(pro.freeUsed)/\(pro.freeLimit)），解锁后可继续补。")
+            return nil
+        }
+        let allowed = Array(pending.prefix(allowedCount))
+        let cappedByQuota = allowedCount < pending.count
+        lastProgress = (0, allowed.count)
+
         let batchID = UUID()
         var written: [(asset: PHAsset, target: Target)] = []
         var failedChunks = 0
         var firstError: String?
 
-        for chunk in pending.chunked(into: Self.chunkSize) {
+        for chunk in allowed.chunked(into: Self.chunkSize) {
             do {
                 try await PHPhotoLibrary.shared().performChanges {
                     for item in chunk {
@@ -99,7 +110,7 @@ final class LocationWriter: ObservableObject {
                 failedChunks += 1
                 if firstError == nil { firstError = error.localizedDescription }
             }
-            lastProgress = (written.count, pending.count)
+            lastProgress = (written.count, allowed.count)
         }
 
         guard !written.isEmpty else {
@@ -109,6 +120,10 @@ final class LocationWriter: ObservableObject {
 
         if failedChunks > 0 {
             lastError = String(localized: "有 \(pending.count - written.count) 个没写成（\(firstError ?? String(localized: "未知原因"))），其余 \(written.count) 个已经补上了。")
+        }
+        if cappedByQuota {
+            let note = String(localized: "免费额度只剩 \(allowedCount) 张，本次先补了 \(written.count) 张，解锁后可继续。")
+            lastError = lastError.map { $0 + "\n" + note } ?? note
         }
 
         // 写成功才记账，撤销时按 batchID 回滚
@@ -123,6 +138,9 @@ final class LocationWriter: ObservableObject {
                                         previousHadLocation: false))
         }
         try? context.save()
+
+        // 用掉免费额度（买断后不计数）
+        pro.recordFilled(written.count)
 
         let batch = Batch(id: batchID,
                           count: written.count,

@@ -11,8 +11,10 @@ struct MediaDetailView: View {
     @EnvironmentObject private var places: PlaceNameCache
     @EnvironmentObject private var writer: LocationWriter
     @EnvironmentObject private var library: MediaLibrary
+    @ObservedObject private var pro = ProStore.shared
 
     @State private var pickingPlace = false
+    @State private var showPaywall = false
     @State private var resultText: String?
 
     var body: some View {
@@ -53,6 +55,9 @@ struct MediaDetailView: View {
                 PlacePickerView(initialCenter: nil, count: 1) { picked in
                     Task { await applyPlace(picked) }
                 }
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView(requested: 1)
             }
         }
     }

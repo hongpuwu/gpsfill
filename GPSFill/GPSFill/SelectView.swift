@@ -28,8 +28,11 @@ struct SelectView: View {
 
     @EnvironmentObject private var library: MediaLibrary
     @EnvironmentObject private var writer: LocationWriter
+    @ObservedObject private var pro = ProStore.shared
 
     @State private var selected: Set<String> = []
+    @State private var showPaywall = false
+    @State private var paywallRequested = 0
     @State private var didAutoSelect = false
     /// 「没轨迹」列表的日期筛选；nil = 全部时间
     @State private var dateRange: ClosedRange<Date>?
@@ -38,6 +41,23 @@ struct SelectView: View {
     @State private var pickingPlace = false
     @State private var toast: Toast?
     @State private var largeConfirm: LargeAction?
+
+    /// 任何写入入口都先过额度闸
+    private func begin(_ action: LargeAction) {
+        guard pro.canFill(selected.count) else {
+            paywallRequested = selected.count
+            showPaywall = true
+            return
+        }
+        if selected.count > 200 {
+            largeConfirm = action
+        } else {
+            switch action {
+            case .track: Task { await applyTrackSelection() }
+            case .place: pickingPlace = true
+            }
+        }
+    }
 
     // 分组结果缓存起来：六千多行时每次打勾都重新分组排序会明显卡
     @State private var rows: [MediaRow] = []
@@ -129,6 +149,9 @@ struct SelectView: View {
         .animation(.easeInOut(duration: 0.2), value: toast?.text)
         .sheet(item: $detail) { row in
             MediaDetailView(row: row)
+        }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(requested: paywallRequested)
         }
         .sheet(isPresented: $showingDateRange) {
             DateRangeSheet(initialRange: dateRange,
@@ -337,11 +360,7 @@ struct SelectView: View {
                 Spacer(minLength: 0)
 
                 Button {
-                    if selected.count > 200 {
-                        largeConfirm = .place
-                    } else {
-                        pickingPlace = true
-                    }
+                    begin(.place)
                 } label: {
                     Label("指定地点", systemImage: "mappin.and.ellipse")
                         .font(.footnote.weight(.medium))
@@ -352,11 +371,7 @@ struct SelectView: View {
 
                 if mode == .locatable {
                     Button {
-                        if selected.count > 200 {
-                            largeConfirm = .track
-                        } else {
-                            Task { await applyTrackSelection() }
-                        }
+                        begin(.track)
                     } label: {
                         if writer.isWorking {
                             HStack(spacing: 6) {

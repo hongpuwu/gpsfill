@@ -6,10 +6,12 @@ struct HomeView: View {
     @EnvironmentObject private var library: MediaLibrary
     @EnvironmentObject private var writer: LocationWriter
     @ObservedObject private var recorder = TrackRecorder.shared
+    @ObservedObject private var pro = ProStore.shared
 
     @State private var showTrackLog = false
     @State private var showSettings = false
     @State private var showPreciseNote = false
+    @State private var showPaywall = false
 
     var body: some View {
         NavigationStack {
@@ -58,6 +60,9 @@ struct HomeView: View {
             .sheet(isPresented: $showTrackLog) {
                 TrackLogView()
             }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView()
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(permissions)
@@ -100,6 +105,18 @@ struct HomeView: View {
     @ViewBuilder
     private var banners: some View {
         storageBanner
+
+        if pro.isQuotaExhausted {
+            Button {
+                showPaywall = true
+            } label: {
+                StorageBanner(icon: "lock.fill",
+                              tint: .accentColor,
+                              title: "免费额度已用完",
+                              message: "已经补了 \(pro.freeUsed) 张。解锁完整版可以继续补任何数量的照片和视频。")
+            }
+            .buttonStyle(.plain)
+        }
 
         let list = alerts
         if let first = list.first {

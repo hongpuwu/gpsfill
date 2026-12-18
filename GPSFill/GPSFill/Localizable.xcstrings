@@ -513,6 +513,22 @@
         }
       }
     },
+    "一次买断，永久可用。换手机后用同一个 Apple ID 恢复购买即可。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-time purchase, yours forever. Restore it on a new phone with the same Apple ID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次买断，永久可用。换手机后用同一个 Apple ID 恢复购买即可。"
+          }
+        }
+      }
+    },
     "万能GPS补全": {
       "localizations": {
         "en": {
@@ -801,6 +817,22 @@
         }
       }
     },
+    "使用条款": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of Use"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用条款"
+          }
+        }
+      }
+    },
     "依据": {
       "localizations": {
         "en": {
@@ -861,6 +893,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "先把地图放大到能看清街道，再对准位置"
+          }
+        }
+      }
+    },
+    "免费版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费版"
+          }
+        }
+      }
+    },
+    "免费版最多补 100 张照片和视频。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The free version fills up to 100 photos and videos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费版最多补 100 张照片和视频。"
+          }
+        }
+      }
+    },
+    "免费版最多补 100 张照片和视频；一次买断后不限数量，换手机可用同一个 Apple ID 恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The free version fills up to 100 photos and videos. A one-time purchase removes the limit and can be restored on a new phone with the same Apple ID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费版最多补 100 张照片和视频；一次买断后不限数量，换手机可用同一个 Apple ID 恢复。"
+          }
+        }
+      }
+    },
+    "免费额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free fills"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费额度"
+          }
+        }
+      }
+    },
+    "免费额度只剩 %lld 张，本次先补了 %lld 张，解锁后可继续。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %lld free fills left — filled %lld this time. Unlock to continue."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费额度只剩 %lld 张，本次先补了 %lld 张，解锁后可继续。"
+          }
+        }
+      }
+    },
+    "免费额度已用完": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free fills used up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费额度已用完"
+          }
+        }
+      }
+    },
+    "免费额度已经用完（%lld/%lld），解锁后可继续补。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free fills are used up (%lld/%lld). Unlock to keep filling."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费额度已经用完（%lld/%lld），解锁后可继续补。"
           }
         }
       }
@@ -1809,6 +1953,22 @@
         }
       }
     },
+    "完整版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整版"
+          }
+        }
+      }
+    },
     "定位": {
       "localizations": {
         "en": {
@@ -2049,6 +2209,38 @@
         }
       }
     },
+    "已用 %lld / %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld used"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %lld / %lld"
+          }
+        }
+      }
+    },
+    "已经补了 %lld 张。解锁完整版可以继续补任何数量的照片和视频。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've filled %lld so far. Unlock the full version to keep going with no limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经补了 %lld 张。解锁完整版可以继续补任何数量的照片和视频。"
+          }
+        }
+      }
+    },
     "已补全": {
       "localizations": {
         "en": {
@@ -2093,6 +2285,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已补到「%@」"
+          }
+        }
+      }
+    },
+    "已解锁": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解锁"
+          }
+        }
+      }
+    },
+    "已解锁，感谢支持。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked — thank you!"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解锁，感谢支持。"
           }
         }
       }
@@ -2205,6 +2429,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速选"
+          }
+        }
+      }
+    },
+    "恢复失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复失败：%@"
+          }
+        }
+      }
+    },
+    "恢复购买": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Purchases"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复购买"
           }
         }
       }
@@ -2785,6 +3041,38 @@
         }
       }
     },
+    "暂时拿不到价格，稍后再试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load the price — try again later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时拿不到价格，稍后再试"
+          }
+        }
+      }
+    },
+    "暂时拿不到商品信息，稍后再试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Product info isn't available right now — try again later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时拿不到商品信息，稍后再试"
+          }
+        }
+      }
+    },
     "最近": {
       "localizations": {
         "en": {
@@ -3261,6 +3549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。"
+          }
+        }
+      }
+    },
+    "没有找到可恢复的购买": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No purchase to restore was found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到可恢复的购买"
           }
         }
       }
@@ -4113,6 +4417,38 @@
         }
       }
     },
+    "解锁完整版": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Full Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁完整版"
+          }
+        }
+      }
+    },
+    "解锁完整版 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Full Version · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁完整版 · %@"
+          }
+        }
+      }
+    },
     "设置": {
       "localizations": {
         "en": {
@@ -4205,6 +4541,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "读取照片库"
+          }
+        }
+      }
+    },
+    "购买": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买"
+          }
+        }
+      }
+    },
+    "购买中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchasing…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买中…"
+          }
+        }
+      }
+    },
+    "购买失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买失败：%@"
+          }
+        }
+      }
+    },
+    "购买待批准，批准后会自动解锁": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase pending approval — it will unlock automatically once approved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买待批准，批准后会自动解锁"
+          }
+        }
+      }
+    },
+    "购买校验没通过，请重试或点「恢复购买」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase verification failed. Try again or tap Restore Purchases."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "购买校验没通过，请重试或点「恢复购买」"
           }
         }
       }
@@ -4381,6 +4797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "轨迹采集"
+          }
+        }
+      }
+    },
+    "还剩 %lld 张": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩 %lld 张"
           }
         }
       }
@@ -4625,6 +5057,22 @@
         }
       }
     },
+    "这次选了 %lld 张，免费还剩 %lld 张。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You selected %lld items and have %lld free fills left."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次选了 %lld 张，免费还剩 %lld 张。"
+          }
+        }
+      }
+    },
     "这段时间拍的照片都带位置，或者还没拍新的。": {
       "localizations": {
         "en": {
@@ -4765,6 +5213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集模式"
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
           }
         }
       }
