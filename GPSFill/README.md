@@ -24,7 +24,7 @@ iOS App。后台记录你走过的位置，你打开 App 勾选缺位置的照�
 
 ✅ 国际化：界面文案走 String Catalog，中英两套；权限说明和 App 名也是（英文名 `GPS Fill`）
 
-✅ 付费：免费最多 100 张，完整版一次买断（非消耗型 `com.hongfeng.gpsfill.pro`，¥38 / $6）；免费计数双写 UserDefaults + Keychain，卸载重装不重置
+✅ 付费：免费最多 100 张，完整版一次买断（非消耗型 `com.hongfeng.gpsfill.pro`，¥38 / $5.99）；免费计数双写 UserDefaults + Keychain，卸载重装不重置
 
 ⬜ 上架前还差：隐私政策的公网 URL、App Store Connect 里创建内购商品、国内区 ICP 备案
 
