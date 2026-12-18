@@ -182,6 +182,19 @@ struct SettingsView: View {
                 } header: {
                     Text("关于")
                 }
+
+                #if DEBUG
+                Section {
+                    Button("重置免费额度（调试）") {
+                        pro.debugResetFreeQuota()
+                    }
+                    .foregroundStyle(.red)
+                } header: {
+                    Text("调试")
+                } footer: {
+                    Text("清掉本机两处免费计数（UserDefaults + Keychain），只在 Debug 包里出现。")
+                }
+                #endif
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)

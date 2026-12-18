@@ -38,7 +38,28 @@ final class ProStore: ObservableObject {
     private var started = false
 
     private init() {
-        freeUsed = UserDefaults.standard.integer(forKey: Self.usedKey)
+        #if DEBUG
+        // 调试用：启动时把额度清零 / 直接设成某个值，方便反复验证
+        let env = ProcessInfo.processInfo.environment
+        if env["GPSFILL_DEBUG_RESET_QUOTA"] == "1" {
+            UserDefaults.standard.removeObject(forKey: Self.usedKey)
+            KeychainStore.remove(Self.usedKey)
+        }
+        if let raw = env["GPSFILL_DEBUG_SET_USED"], let value = Int(raw) {
+            UserDefaults.standard.set(value, forKey: Self.usedKey)
+            KeychainStore.set(value, for: Self.usedKey)
+        }
+        #endif
+
+        // 卸载重装时 UserDefaults 会归零，Keychain 不会，取两者里较大的那个
+        let defaultsUsed = UserDefaults.standard.integer(forKey: Self.usedKey)
+        let keychainUsed = KeychainStore.integer(for: Self.usedKey) ?? 0
+        let used = max(defaultsUsed, keychainUsed)
+        freeUsed = used
+        if used > 0 {
+            if used != defaultsUsed { UserDefaults.standard.set(used, forKey: Self.usedKey) }
+            if used != keychainUsed { KeychainStore.set(used, for: Self.usedKey) }
+        }
 
         #if DEBUG
         // 调试时强制解锁，方便看界面
@@ -153,5 +174,15 @@ final class ProStore: ObservableObject {
         guard count > 0, !isPro else { return }
         freeUsed += count
         UserDefaults.standard.set(freeUsed, forKey: Self.usedKey)
+        KeychainStore.set(freeUsed, for: Self.usedKey)
     }
+
+    #if DEBUG
+    /// 测试用：把免费额度清零（两处一起清）
+    func debugResetFreeQuota() {
+        freeUsed = 0
+        UserDefaults.standard.removeObject(forKey: Self.usedKey)
+        KeychainStore.remove(Self.usedKey)
+    }
+    #endif
 }
