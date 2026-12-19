@@ -59,7 +59,6 @@ struct RootView: View {
             } else {
                 OnboardingView()
                     .environmentObject(permissions)
-                    .environmentObject(recorder)
                     .transition(.opacity)
             }
         }
@@ -195,6 +194,8 @@ extension RootView {
                 }
             case "paywall":
                 PaywallView()
+            case "timeoffset":
+                TimeOffsetDebugLauncher()
             case "privacy":
                 PrivacyPolicyView()
             case "tracklog":
@@ -210,6 +211,21 @@ extension RootView {
             default:
                 SelectView(mode: .locatable)
             }
+        }
+    }
+}
+
+/// 调试直达用：等第一次扫描完，再带着「最近一天缺位置的照片」打开校准页
+private struct TimeOffsetDebugLauncher: View {
+
+    @EnvironmentObject private var library: MediaLibrary
+
+    var body: some View {
+        if library.isScanned {
+            TimeOffsetView(day: library.latestMissingDay ?? Date(),
+                           minutes: library.timeOffsetMinutes)
+        } else {
+            ProgressView("正在扫相册…")
         }
     }
 }

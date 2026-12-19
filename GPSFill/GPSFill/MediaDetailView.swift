@@ -52,7 +52,7 @@ struct MediaDetailView: View {
                 }
             }
             .sheet(isPresented: $pickingPlace) {
-                PlacePickerView(initialCenter: nil, count: 1) { picked in
+                PlacePickerView(initialCenter: library.latestAnchorCoordinate, count: 1) { picked in
                     Task { await applyPlace(picked) }
                 }
             }
@@ -98,7 +98,7 @@ struct MediaDetailView: View {
                         places.request(latitude: lat, longitude: lon)
                     }
             } else {
-                infoLine(String(localized: "地点"), String(localized: "没有可用的轨迹"))
+                infoLine(String(localized: "地点"), String(localized: "没有可用的位置"))
             }
 
                 infoLine(String(localized: "依据"), row.match.note)

@@ -36,13 +36,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "GPS Fill records your location in the background so it can add the place where your photos and videos were taken, based on when they were shot. Location stays on this device and is never uploaded."
+            "value" : "Optional background tracking: GPS Fill records where you go in the background so it can add the place to photos and videos taken earlier, based on their capture time. Location stays on this device and is never uploaded."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "万能GPS补全需要在后台记录你走过的位置，之后按拍摄时间把地点补到缺位置的照片和视频上。位置只存在本机，不会上传。"
+            "value" : "开启后台轨迹后，万能GPS补全会在后台记录你走过的位置，之后按拍摄时间给照片和视频补地点。位置只存在本机，不会上传。"
           }
         }
       }
@@ -70,13 +70,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "GPS Fill uses your location to record a track, so it can add the place where each photo and video was taken."
+            "value" : "GPS Fill uses your current location to record where you go, then fills places for photos and videos based on capture time. You can also set places manually without turning on location."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "万能GPS补全需要用当前位置记录轨迹，并给照片和视频补上拍摄地点。"
+            "value" : "万能GPS补全用当前位置记录你走过的路，之后按拍摄时间给照片和视频补地点；不开也能手动指定地点。"
           }
         }
       }
@@ -87,13 +87,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "GPS Fill needs access to your photo library to find photos and videos that have no location, and to write the location back into them."
+            "value" : "GPS Fill reads your photo library to find photos and videos without a location. Located items are used as references, and a place is written back only to the items you confirm."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "万能GPS补全需要读取照片库，找出缺位置的照片和视频，并把地点写回到相册信息里。"
+            "value" : "万能GPS补全需要读取照片库，找出缺位置的照片和视频；带定位的会当参考，位置会写回你确认的相册条目。"
           }
         }
       }

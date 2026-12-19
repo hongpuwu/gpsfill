@@ -8,12 +8,13 @@ final class MatcherTests: XCTestCase {
     private func anchor(minutes: Double,
                         lat: Double = 30.25,
                         lon: Double = 120.14,
-                        accuracy: Double = 10) -> GPSFill.AnchorPoint {
+                        accuracy: Double = 10,
+                        source: GPSFill.AnchorSource = .significantChange) -> GPSFill.AnchorPoint {
         GPSFill.AnchorPoint(timestamp: base.addingTimeInterval(minutes * 60),
                     latitude: lat,
                     longitude: lon,
                     horizontalAccuracy: accuracy,
-                    source: .significantChange)
+                    source: source)
     }
 
     func testEmptyAnchorsIsNone() {
@@ -54,5 +55,53 @@ final class MatcherTests: XCTestCase {
     func testInvalidAccuracyIsIgnored() {
         let result = GPSFill.Matcher(anchors: [anchor(minutes: 0, accuracy: 900)]).match(base)
         XCTAssertEqual(result.confidence, .none)
+    }
+
+    /// 相册里带定位的照片可以当参考锚点
+    func testPhotoReferenceAnchorMatches() {
+        let photo = anchor(minutes: 1, lat: 30.3, lon: 120.2,
+                           source: .photoReference)
+        let result = GPSFill.Matcher(anchors: [photo]).match(base.addingTimeInterval(60))
+        XCTAssertEqual(result.confidence, .medium)
+        XCTAssertEqual(result.latitude ?? 0, 30.3, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.2, accuracy: 0.0001)
+    }
+
+    /// 相机时间慢了 7 小时：照片时间 +7 小时后再和轨迹对齐
+    func testTimeOffsetAlignsPhotoWithTrack() {
+        let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: [anchor(minutes: 7 * 60)],
+                                                   photoAnchors: [])
+        XCTAssertEqual(GPSFill.MediaMatcher.match(date: base,
+                                                  with: matcher,
+                                                  offsetMinutes: 0).confidence,
+                       .none)
+        let aligned = GPSFill.MediaMatcher.match(date: base,
+                                                 with: matcher,
+                                                 offsetMinutes: 7 * 60)
+        XCTAssertEqual(aligned.confidence, .medium)
+        XCTAssertEqual(aligned.latitude ?? 0, 30.25, accuracy: 0.0001)
+    }
+
+    /// 时间偏移只移动待补照片，带位置的参考照片保持原时间
+    func testTimeOffsetCalibratesAgainstPhotoReference() {
+        let reference = anchor(minutes: 60, lat: 31.0, lon: 121.0,
+                               source: .photoReference)
+        let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: [],
+                                                   photoAnchors: [reference])
+        XCTAssertEqual(GPSFill.MediaMatcher.match(date: base,
+                                                  with: matcher,
+                                                  offsetMinutes: 0).confidence,
+                       .none)
+        let aligned = GPSFill.MediaMatcher.match(date: base,
+                                                 with: matcher,
+                                                 offsetMinutes: 60)
+        XCTAssertNotEqual(aligned.confidence, .none)
+        XCTAssertEqual(aligned.latitude ?? 0, 31.0, accuracy: 0.0001)
+    }
+
+    func testTimeOffsetClamped() {
+        XCTAssertEqual(GPSFill.TimeOffset.clamped(10_000), 24 * 60)
+        XCTAssertEqual(GPSFill.TimeOffset.clamped(-10_000), -24 * 60)
+        XCTAssertEqual(GPSFill.TimeOffset.clamped(30), 30)
     }
 }

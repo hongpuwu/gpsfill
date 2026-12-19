@@ -42,6 +42,7 @@ struct PlacePickerView: View {
     let onPick: (PickedPlace) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var permissions: PermissionStore
     @StateObject private var model = PlacePickerModel()
 
     @State private var camera: MapCameraPosition = .automatic
@@ -83,9 +84,12 @@ struct PlacePickerView: View {
                 if case .automatic = camera {
                     if let center = initialCenter {
                         camera = .region(Self.nearbyRegion(center))
-                    } else {
-                        // 没有轨迹就先用当前位置，别让人从全国地图上找
+                    } else if permissions.locationOK {
+                        // 没有轨迹、也还没开定位时不要用 .userLocation：
+                        // 那会依赖定位服务，没授权时只会落到一张全国地图。
                         camera = .userLocation(followsHeading: false, fallback: .region(Self.countryRegion))
+                    } else {
+                        camera = .region(Self.countryRegion)
                     }
                 }
                 model.prepare(center: initialCenter)

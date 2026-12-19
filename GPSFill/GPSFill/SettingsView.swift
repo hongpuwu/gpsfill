@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var showPrivacy = false
     @State private var showMailAlert = false
     @State private var showPaywall = false
+    @State private var showTimeOffset = false
 
     var body: some View {
         NavigationStack {
@@ -33,14 +34,14 @@ struct SettingsView: View {
 
                     permissionRow(
                         icon: "location.fill",
-                        title: String(localized: "定位"),
+                        title: String(localized: "定位（可选）"),
                         value: permissions.locationStatusText,
                         ok: permissions.hasAlwaysLocation,
-                        warning: permissions.hasAlwaysLocation ? nil : String(localized: "关掉 App 就记不到轨迹"),
+                        warning: locationWarning,
                         action: { Task { await permissions.requestLocationAccess() } }
                     )
 
-                    if !permissions.hasPreciseAccuracy {
+                    if permissions.locationOK, !permissions.hasPreciseAccuracy {
                         permissionRow(
                             icon: "scope",
                             title: String(localized: "定位精度"),
@@ -83,7 +84,7 @@ struct SettingsView: View {
                     Button("看轨迹明细") { showTrackLog = true }
                         .disabled(recorder.anchorCount == 0)
                 } header: {
-                    Text("轨迹采集")
+                    Text("轨迹采集（可选）")
                 } footer: {
                     Text(trackFooterText)
                 }
@@ -130,6 +131,23 @@ struct SettingsView: View {
                             UserDefaults.standard.set(value, forKey: "skipScreenshots")
                             Task { await library.refresh(force: true) }
                         }
+
+                    Button {
+                        showTimeOffset = true
+                    } label: {
+                        HStack {
+                            Text("时间校准")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text(TimeOffset.text(library.timeOffsetMinutes))
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!library.isScanned)
                 } header: {
                     Text("扫描")
                 } footer: {
@@ -213,6 +231,11 @@ struct SettingsView: View {
             .sheet(isPresented: $showPaywall) {
                 PaywallView()
             }
+            .sheet(isPresented: $showTimeOffset) {
+                TimeOffsetView(day: library.latestMissingDay ?? Date(),
+                               minutes: library.timeOffsetMinutes)
+                    .environmentObject(library)
+            }
             .alert("没找到可用的邮件 App", isPresented: $showMailAlert) {
                 Button("复制邮箱地址") { FeedbackMail.copyAddress() }
                 Button("好", role: .cancel) {}
@@ -245,6 +268,12 @@ struct SettingsView: View {
         case .precise:
             return String(localized: "持续记录轨迹，状态栏会一直显示定位箭头。适合需要更精确位置的时候短暂使用，用完切回「标准」即可。")
         }
+    }
+
+    private var locationWarning: String? {
+        if permissions.hasAlwaysLocation { return nil }
+        if permissions.locationOK { return String(localized: "轨迹只在打开 App 时才记") }
+        return String(localized: "不开也能手动指定地点")
     }
 
     private func permissionRow(icon: String,

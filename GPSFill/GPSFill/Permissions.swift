@@ -46,7 +46,8 @@ final class PermissionStore: ObservableObject {
         accuracyAuthorization == .fullAccuracy
     }
 
-    var isReady: Bool { photosOK && locationOK }
+    /// 相册权限就够进门：后台轨迹是可选的，不开也能用带定位的照片当参考或手动指定地点
+    var isReady: Bool { photosOK }
 
     var photoStatusText: String {
         switch photoStatus {

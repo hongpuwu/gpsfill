@@ -10,7 +10,7 @@ import AVKit
 
 enum ListMode {
     case locatable      // 能补到位置的
-    case unmatched      // 没轨迹的
+    case unmatched      // 没匹配的
 }
 
 // MARK: - 候选列表
@@ -19,7 +19,7 @@ struct SelectView: View {
 
     let mode: ListMode
 
-    /// 从首页那块「没轨迹」点进来时，把首页当前的扫描范围带下来，
+    /// 从首页那块「没匹配」点进来时，把首页当前的扫描范围带下来，
     /// 否则卡片上写着「今天的 2 个」、列表里却是全库几千个，对不上。
     init(mode: ListMode, initialDateRange: ClosedRange<Date>? = nil) {
         self.mode = mode
@@ -34,13 +34,14 @@ struct SelectView: View {
     @State private var showPaywall = false
     @State private var paywallRequested = 0
     @State private var didAutoSelect = false
-    /// 「没轨迹」列表的日期筛选；nil = 全部时间
+    /// 「没匹配」列表的日期筛选；nil = 全部时间
     @State private var dateRange: ClosedRange<Date>?
     @State private var showingDateRange = false
     @State private var detail: MediaRow?
     @State private var pickingPlace = false
     @State private var toast: Toast?
     @State private var largeConfirm: LargeAction?
+    @State private var showTimeOffset = false
 
     /// 任何写入入口都先过额度闸
     private func begin(_ action: LargeAction) {
@@ -133,8 +134,22 @@ struct SelectView: View {
         .listStyle(.plain)
         .navigationTitle(mode == .locatable
                          ? String(localized: "能补的")
-                         : String(localized: "没轨迹的"))
+                         : String(localized: "没匹配的"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showTimeOffset = true
+                } label: {
+                    Image(systemName: "clock")
+                        .foregroundStyle(library.timeOffsetMinutes == 0
+                                         ? Color.primary
+                                         : Color.accentColor)
+                }
+                .accessibilityLabel("时间校准")
+                .disabled(!library.isScanned)
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             bottomBar
         }
@@ -165,6 +180,11 @@ struct SelectView: View {
                             count: selectedRows.count) { picked in
                 Task { await applyPlace(picked) }
             }
+        }
+        .sheet(isPresented: $showTimeOffset) {
+            TimeOffsetView(day: library.latestMissingDay ?? Date(),
+                           minutes: library.timeOffsetMinutes)
+                .environmentObject(library)
         }
         // A4：高/中置信默认勾上，但依然要用户点「补全」才写。
         // 用 onChange 而不是 task：扫描是异步的，行可能晚于页面出现。
@@ -405,7 +425,7 @@ struct SelectView: View {
             return LocationWriter.Target(localIdentifier: row.id, latitude: lat, longitude: lon)
         }
         guard !targets.isEmpty else {
-            showToast(Toast(text: String(localized: "选中的文件没有可用的轨迹建议"), batchID: nil))
+            showToast(Toast(text: String(localized: "选中的文件没有可用的位置建议"), batchID: nil))
             return
         }
 

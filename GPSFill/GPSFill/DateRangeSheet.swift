@@ -90,7 +90,7 @@ struct DateRangeSheet: View {
                 } header: {
                     Text("日期范围")
                 } footer: {
-                    Text("这些没轨迹的文件，拍摄时间从 \(spanText)。")
+                    Text("这些没匹配的文件，拍摄时间从 \(spanText)。")
                 }
 
                 Section("快速选") {
@@ -120,7 +120,7 @@ struct DateRangeSheet: View {
                             .fontWeight(.semibold)
                     }
                     if matchedCount == 0 {
-                        Text("这几天没有没轨迹的文件，换个范围。")
+                        Text("这几天没有未匹配的文件，换个范围。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

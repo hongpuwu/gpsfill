@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var showPreciseNote = false
     @State private var showPaywall = false
+    @State private var showTimeOffset = false
 
     var body: some View {
         NavigationStack {
@@ -43,6 +44,18 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        showTimeOffset = true
+                    } label: {
+                        Image(systemName: "clock")
+                            .foregroundStyle(library.timeOffsetMinutes == 0
+                                             ? Color.primary
+                                             : Color.accentColor)
+                    }
+                    .accessibilityLabel("时间校准")
+                    .disabled(!library.isScanned)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         Task { await library.refresh(force: true) }
                     } label: {
                         if library.isWorking {
@@ -63,6 +76,11 @@ struct HomeView: View {
             .sheet(isPresented: $showPaywall) {
                 PaywallView()
             }
+            .sheet(isPresented: $showTimeOffset) {
+                TimeOffsetView(day: library.latestMissingDay ?? Date(),
+                               minutes: library.timeOffsetMinutes)
+                    .environmentObject(library)
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     .environmentObject(permissions)
@@ -76,31 +94,8 @@ struct HomeView: View {
 
     // MARK: - 权限提醒
     //
-    // 位置不是「始终允许」时，后台轨迹根本记不下来，
-    // 之后的照片会成片补不上。这不是设置页里一行小字能说清的，
-    // 所以放在首页最上面，并且直说后果。
-
-    private var alerts: [HomeAlert] {
-        var list: [HomeAlert] = []
-
-        switch permissions.locationStatus {
-        case .denied, .restricted:
-            list.append(.locationOff)
-        case .authorizedWhenInUse:
-            list.append(.locationWhenInUse)
-        default:
-            break
-        }
-
-        // 「大致位置」和授权级别是两回事，可以同时有问题
-        if permissions.locationOK, !permissions.hasPreciseAccuracy {
-            list.append(.locationImprecise)
-        }
-
-        if permissions.photoStatus == .limited { list.append(.photosLimited) }
-
-        return list
-    }
+    // 必须的只有照片权限。后台轨迹是可选增强：没开也能靠相册里带定位的照片，
+    // 或者手动指定地点，所以这里不再用红色警告催定位。
 
     @ViewBuilder
     private var banners: some View {
@@ -118,15 +113,57 @@ struct HomeView: View {
             .buttonStyle(.plain)
         }
 
-        let list = alerts
-        if let first = list.first {
-            PermissionBanner(alert: first) {
-                handle(first)
+        if permissions.photoStatus == .limited {
+            PermissionBanner(alert: .photosLimited) {
+                handle(.photosLimited)
             }
         }
-        ForEach(Array(list.dropFirst())) { alert in
-            compactNotice(alert)
+
+        if permissions.locationOK, !permissions.hasPreciseAccuracy {
+            compactNotice(.locationImprecise)
         }
+
+        if showsLocationOption {
+            locationOptionNotice
+        }
+    }
+
+    private var showsLocationOption: Bool {
+        switch permissions.locationStatus {
+        case .notDetermined, .denied, .authorizedWhenInUse:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var locationOptionTitle: String {
+        switch permissions.locationStatus {
+        case .authorizedWhenInUse:
+            return String(localized: "后台轨迹只在前台记录")
+        case .denied:
+            return String(localized: "后台轨迹未开启（可选）")
+        default:
+            return String(localized: "开启后台轨迹（可选）")
+        }
+    }
+
+    private var locationOptionActionTitle: String {
+        permissions.locationStatus == .notDetermined
+            ? String(localized: "开启")
+            : String(localized: "去设置")
+    }
+
+    private var locationOptionNotice: some View {
+        Button {
+            Task { await permissions.requestLocationAccess() }
+        } label: {
+            compactNoticeLabel(icon: "location",
+                               tint: .accentColor,
+                               title: locationOptionTitle,
+                               actionTitle: locationOptionActionTitle)
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -153,34 +190,43 @@ struct HomeView: View {
         Button {
             handle(alert)
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: alert.icon)
-                    .font(.footnote)
-                    .foregroundStyle(alert.tint)
-                Text(alert.title)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 6)
-                Text("去处理")
-                    .font(.caption)
-                    .foregroundStyle(alert.tint)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(alert.tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            compactNoticeLabel(icon: alert.icon,
+                               tint: alert.tint,
+                               title: alert.title,
+                               actionTitle: String(localized: "去处理"))
         }
         .buttonStyle(.plain)
     }
 
+    private func compactNoticeLabel(icon: String,
+                                    tint: Color,
+                                    title: String,
+                                    actionTitle: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.footnote)
+                .foregroundStyle(tint)
+            Text(title)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Text(actionTitle)
+                .font(.caption)
+                .foregroundStyle(tint)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     private func handle(_ alert: HomeAlert) {
         switch alert {
-        // 升级成「始终允许」没法可靠地靠系统弹窗（每个安装只弹一次），
-        // 所以这里直接进设置，一步到位，不做「点了没反应」的按钮
-        case .locationOff, .locationWhenInUse, .photosLimited:
+        // 被拒过的权限系统不会再弹，只能去设置；精确位置可以当场申请
+        case .photosLimited:
             permissions.openSettings()
         case .locationImprecise:
             permissions.requestTemporaryPreciseAccuracy()
@@ -211,7 +257,7 @@ struct HomeView: View {
     private var rangeTotal: Int { library.matchInfo.total }
     private var rangeNone: Int { library.matchInfo.none }
 
-    /// 「没轨迹」入口要和首页范围一致
+    /// 「没匹配」入口要和首页范围一致
     private var heroUnmatchedRange: ClosedRange<Date>? {
         guard let start = library.range.startDate() else { return nil }
         return start...Date()
@@ -283,7 +329,7 @@ struct HomeView: View {
                         legendRow(.orange, String(localized: "可能"), library.matchInfo.medium)
                     }
                     if rangeNone > 0 {
-                        legendRow(Color(.systemGray2), String(localized: "没轨迹"), rangeNone)
+                        legendRow(Color(.systemGray2), String(localized: "没匹配"), rangeNone)
                     }
                 }
                 .padding(.bottom, 6)
@@ -311,20 +357,20 @@ struct HomeView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    /// 有几个缺位置的，但轨迹一个都没盖到
+    /// 有几个缺位置的，但没有任何参考位置盖到
     private var heroNoTrack: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: "clock.badge.questionmark")
                     .font(.title3)
                     .foregroundStyle(.orange)
-                Text("\(scopeTitle)的 \(rangeNone) 个都没轨迹")
+                Text("\(scopeTitle)的 \(rangeNone) 个都没匹配上")
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
             }
 
-            Text("这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。点进去可以手动指定地点。")
+            Text("这些文件的拍摄时间附近没有可用位置。带定位的照片、后台轨迹都可作参考；也可以手动指定地点，或调整时间偏移。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -403,7 +449,7 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - 无轨迹
+    // MARK: - 没匹配
 
     private var secondaryCards: some View {
         NavigationLink {
@@ -416,10 +462,10 @@ struct HomeView: View {
                     .frame(width: 26, height: 26)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("没轨迹的 \(library.unmatchedAllCount) 个")
+                    Text("没匹配的 \(library.unmatchedAllCount) 个")
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("轨迹从装好 App 那天才开始记，更早的可以点进去手动指定地点")
+                    Text("带定位的照片和后台轨迹会作参考；都没有的可以手动指定地点")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -498,14 +544,14 @@ struct HomeView: View {
     private var trackCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: permissions.hasAlwaysLocation ? "location.fill" : "location.slash")
-                    .foregroundStyle(permissions.hasAlwaysLocation ? Color.green : Color.orange)
+                Image(systemName: permissions.locationOK ? "location.fill" : "location")
+                    .foregroundStyle(permissions.hasAlwaysLocation ? Color.green : Color.secondary)
                 Text("轨迹采集")
                     .font(.headline)
                 Spacer()
-                Text(permissions.locationStatusText)
+                Text(trackStatusText)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(permissions.hasAlwaysLocation ? Color.secondary : Color.orange)
+                    .foregroundStyle(.secondary)
             }
 
             HStack(spacing: 0) {
@@ -579,6 +625,15 @@ struct HomeView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
+    private var trackStatusText: String {
+        switch permissions.locationStatus {
+        case .notDetermined, .denied:
+            return String(localized: "未开启")
+        default:
+            return permissions.locationStatusText
+        }
+    }
+
     private var lastFixText: String {
         guard let date = recorder.lastAnchorDate else { return "—" }
         let gap = Date().timeIntervalSince(date)
@@ -603,8 +658,23 @@ struct HomeView: View {
 
     private var footer: some View {
         VStack(spacing: 4) {
+            if library.timeOffsetMinutes != 0 {
+                Button {
+                    showTimeOffset = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock")
+                        Text("时间校准")
+                        Text(TimeOffset.text(library.timeOffsetMinutes))
+                    }
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("时间校准"))
+            }
             if let outcome = library.outcome {
-                Text("扫了 \(outcome.totalScanned) 个，已有位置 \(outcome.alreadyLocated) 个跳过，无时间 \(outcome.noDate) 个")
+                Text("扫了 \(outcome.totalScanned) 个，已有位置 \(outcome.referenceAnchors.count) 个当参考，无时间 \(outcome.noDate) 个")
             }
             Text("勾选后点「补全」，只写相册信息，不动文件")
         }
@@ -618,8 +688,6 @@ struct HomeView: View {
 // MARK: - 首页提醒
 
 enum HomeAlert: String, Identifiable {
-    case locationOff
-    case locationWhenInUse
     case locationImprecise
     case photosLimited
 
@@ -627,8 +695,6 @@ enum HomeAlert: String, Identifiable {
 
     var icon: String {
         switch self {
-        case .locationOff: return "location.slash.fill"
-        case .locationWhenInUse: return "clock.badge.exclamationmark"
         case .locationImprecise: return "location.viewfinder"
         case .photosLimited: return "photo.on.rectangle"
         }
@@ -636,15 +702,12 @@ enum HomeAlert: String, Identifiable {
 
     var tint: Color {
         switch self {
-        case .locationOff: return .red
-        default: return .orange
+        case .locationImprecise, .photosLimited: return .orange
         }
     }
 
     var title: String {
         switch self {
-        case .locationOff: return String(localized: "定位被关掉了")
-        case .locationWhenInUse: return String(localized: "轨迹只在打开 App 时才记")
         case .locationImprecise: return String(localized: "定位只有「大致位置」")
         case .photosLimited: return String(localized: "只授权了部分照片")
         }
@@ -652,10 +715,6 @@ enum HomeAlert: String, Identifiable {
 
     var message: String {
         switch self {
-        case .locationOff:
-            return String(localized: "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。")
-        case .locationWhenInUse:
-            return String(localized: "现在是「使用期间」授权。一退出 App 就停止记录，那段时间拍的照片基本补不上位置。")
         case .locationImprecise:
             return String(localized: "精度只到公里级，补出来的位置可能差得挺远。打开「精确位置」才准。")
         case .photosLimited:
@@ -665,8 +724,6 @@ enum HomeAlert: String, Identifiable {
 
     var actionTitle: String {
         switch self {
-        case .locationOff: return String(localized: "去打开定位")
-        case .locationWhenInUse: return String(localized: "去设置改成「始终允许」")
         case .locationImprecise: return String(localized: "临时开启精确位置")
         case .photosLimited: return String(localized: "去设置改成完全访问")
         }

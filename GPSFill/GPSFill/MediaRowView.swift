@@ -45,7 +45,7 @@ struct MediaRowView: View {
                         .frame(width: 7, height: 7)
                     Text(placeText ?? (row.match.hasPosition
                                        ? String(localized: "查地名…")
-                                       : String(localized: "无轨迹")))
+                                       : String(localized: "没匹配")))
                         .font(.footnote)
                         .foregroundStyle(dimmed ? .tertiary : .secondary)
                         .lineLimit(1)

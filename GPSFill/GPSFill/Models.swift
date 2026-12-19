@@ -15,6 +15,8 @@ enum AnchorSource: String, Codable, Sendable {
     case launch
     /// 用户手动触发
     case manual
+    /// 相册里本来就带位置的照片/视频，只参与匹配，不入库
+    case photoReference
 
     var label: String {
         switch self {
@@ -23,6 +25,7 @@ enum AnchorSource: String, Codable, Sendable {
         case .wakeFix: return String(localized: "精确定位")
         case .launch: return String(localized: "打开时补")
         case .manual: return String(localized: "手动")
+        case .photoReference: return String(localized: "相册参考")
         }
     }
 }
@@ -112,7 +115,7 @@ enum Confidence: String, Codable, Sendable, Comparable {
         switch self {
         case .high: return String(localized: "很可能")
         case .medium: return String(localized: "可能")
-        case .none: return String(localized: "无轨迹")
+        case .none: return String(localized: "没匹配")
         }
     }
 

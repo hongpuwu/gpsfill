@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPS Fill · Put the missing places back into your photos</title>
-<meta name="description" content="Photos from cameras, action cams and drones often have no location. GPS Fill records your track in the background and writes the place back into your photo library. Only the library metadata changes — never the files.">
+<meta name="description" content="Photos from cameras, action cams and drones often have no location. Located photos and an optional background track are used as references, and the place is written into your photo library by capture time. Only the library metadata changes.">
 <link rel="canonical" href="https://hongpuwu.github.io/gpsfill/en/">
 <link rel="alternate" hreflang="zh-Hans" href="https://hongpuwu.github.io/gpsfill/">
 <link rel="alternate" hreflang="en" href="https://hongpuwu.github.io/gpsfill/en/">
@@ -30,7 +30,7 @@
   <h1>Put the missing places<br>back into your photos</h1>
   <p class="lead">
     Photos from cameras, action cams and drones often land on your phone with no location at all.
-    GPS Fill records your track in the background, then writes the place into your library based on when each shot was taken.
+    Located photos and videos in your library can act as references, and background tracking is optional. GPS Fill writes the place into your library based on capture time.
   </p>
 
   <p><span class="pill">Coming to the App Store</span></p>
@@ -42,24 +42,28 @@
     </div>
     <div class="card">
       <h3>Anything with GPS is never overwritten</h3>
-      <p>Photos taken with your phone that already have a location are skipped automatically. The test is simply “does this already have one” — there's no override switch.</p>
+      <p>Photos taken with your phone that already have a location are skipped automatically. The test is simply “does this already have one” — there's no override switch. They also serve as reference points.</p>
+    </div>
+    <div class="card">
+      <h3>Time off? Calibrate it</h3>
+      <p>Crossing time zones, a camera clock that wasn't updated, or drift? Shift the times of photos missing a location and preview the matches on a map. Reference photos and the background track keep their real times.</p>
     </div>
     <div class="card">
       <h3>Location never leaves your phone</h3>
-      <p>No accounts, no server, and neither your track nor your photos are uploaded. The only network requests come from the map service built into iOS when it looks up a place name.</p>
+      <p>No accounts, no server, and neither your track nor your photos are uploaded. Place-name lookups come from the map service built into iOS.</p>
     </div>
   </div>
 
   <section>
     <h2>How it works</h2>
     <ol>
-      <li>On first launch, allow “Photos · Full Access” and “Location · Always”.</li>
-      <li>Go about your day. The system wakes the app after roughly 500 m of movement, or when you arrive at or leave a frequent place, and records a point.</li>
-      <li>Come back and the home screen shows how many files can be filled today.</li>
+      <li>On first launch, allow “Photos · Full Access” to start. Turn on background tracking from the home screen later if you want automatic points.</li>
+      <li>Located photos and videos in your library are used as references first. For more precision, carry your phone: the system records a point after roughly 500 m of movement or when you arrive at or leave a frequent place.</li>
+      <li>Come back and the home screen shows how many files can be filled.</li>
       <li>Open the list, check the suggested places, tick what you want and tap Fill — the location is in your library.</li>
     </ol>
     <p style="color:var(--muted);font-size:15px">
-      The track only starts the day you install the app. For older photos, filter by date under “no track” and use “Pick a place” — search for the name, or drag the pin on the map.
+      The background track only starts the day you install the app, but located photos in your library are used as references too. Anything left can be filtered by date and filled with “Pick a place” — search for the name or drag the pin on the map; if the camera clock is off, calibrate time first.
     </p>
   </section>
 

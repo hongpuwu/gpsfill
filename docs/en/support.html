@@ -56,24 +56,33 @@
   <h2 style="margin:40px 0 14px;font-size:21px">Common questions</h2>
 
   <details>
-    <summary>The track is stuck at 0 — what now?</summary>
+    <summary>No location permission / track stuck at 0 — can I still use it?</summary>
     <div class="ans">
-      <p>First check that Location is set to <strong>Always</strong>. With “While Using”, the app stops recording as soon as you leave it, so the track stays nearly empty.</p>
-      <p>You also need to actually move: the system wakes the app after roughly <strong>500 m of movement</strong>, or when you arrive at or leave a frequent place. Stay home all day and the number won't budge.</p>
+      <p>Yes. Background tracking is optional: located photos and videos in your library serve as references, and files missing a location can be matched to them by capture time. Anything still unmatched shows up under “Unmatched” and can be set manually.</p>
+      <p>If you do want the background track, set Location to <strong>Always</strong> (“While Using” stops recording when you leave the app). The system wakes the app after roughly <strong>500 m of movement</strong>, or when you arrive at or leave a frequent place. Stay home all day and the number won't budge.</p>
       <p>The location arrow briefly appearing in the status bar is normal — that's a background wake-up.</p>
     </div>
   </details>
 
   <details>
-    <summary>There are track points, but photos still don't get filled?</summary>
+    <summary>Photos still don't get filled?</summary>
     <div class="ans">
-      <p>Matching relies on the photo's capture time lining up with the track. These cases won't match:</p>
+      <p>Matching relies on the photo's capture time lining up with a reference (the background track or located photos in your library). These cases won't match:</p>
       <ul>
-        <li>The app wasn't recording when the photo was taken (not installed, not allowed, phone off)</li>
-        <li>The photo already has a location — it's skipped on purpose, not missed</li>
-        <li>The photo sits under “no track” and needs a place set by hand</li>
+        <li>There is neither a track point nor a located photo near that capture time</li>
+        <li>The photo already has a location — it is never overwritten, but it is used as a reference</li>
+        <li>The camera's clock or time zone is off — try Settings → Scanning → Time calibration</li>
+        <li>The photo sits under “Unmatched” and needs a place set by hand</li>
         <li>The photo is in iCloud but not downloaded locally, so it can't be scanned</li>
       </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Photo times are off, so places are shifted?</summary>
+    <div class="ans">
+      <p>Tap the clock in the Home toolbar, or go to Settings → Scanning → Time calibration. Shift the times of photos missing a location forward or back; the map previews matches for the selected day. Tap Apply when it looks right.</p>
+      <p>Only photos being filled are shifted; located reference photos and the background track stay at their real times, and capture times inside your files are untouched.</p>
     </div>
   </details>
 
@@ -89,7 +98,7 @@
   <details>
     <summary>Will photos that already have GPS be overwritten?</summary>
     <div class="ans">
-      <p>Never. The test is simply “does this already have a location” — those are skipped, and there's no override switch.</p>
+      <p>Never. The test is simply “does this already have a location” — those are skipped, and there's no override switch. They are also used as reference points to help fill other files.</p>
     </div>
   </details>
 
@@ -112,8 +121,8 @@
   <details>
     <summary>How do I handle photos taken before I installed the app?</summary>
     <div class="ans">
-      <p>The track only starts the day you install the app, so older photos can never match. They show up under “no track”.</p>
-      <p>Open it, narrow the list with the date filter (say, the three days of one trip), select all, then use “Pick a place” — search for the name or drag the pin on the map — and fill the whole batch at once.</p>
+      <p>The background track only starts the day you install the app, but located photos and videos in your library are used as references too, so some older files can still be matched automatically. Anything left shows up under “Unmatched”.</p>
+      <p>Open it, narrow the list with the date filter (say, the three days of one trip), select all, then use “Pick a place” — search for the name or drag the pin on the map — and fill the whole batch at once. If the camera clock is off, use the clock in the top right to calibrate time first.</p>
       <p>Work through it one period at a time. Selecting three years at once would pile every photo onto the same coordinate.</p>
     </div>
   </details>
@@ -153,7 +162,7 @@
     <summary>Does the app collect my data?</summary>
     <div class="ans">
       <p>No. No accounts, no server, no third-party SDKs, and neither location nor photos are uploaded. The App Privacy label is Data Not Collected.</p>
-      <p>The only network requests come from the map service built into iOS when it looks up a place name; the app itself doesn't log or upload them. Details in the <a href="privacy.html">privacy policy</a>.</p>
+      <p>The app's own network requests are only the map service built into iOS looking up a place name; in-app purchases are handled by Apple and need a connection. The app itself doesn't log or upload those lookups. Details in the <a href="privacy.html">privacy policy</a>.</p>
     </div>
   </details>
 

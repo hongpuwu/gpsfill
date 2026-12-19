@@ -49,6 +49,17 @@
         }
       }
     },
+    "「+」是把照片时间往后调；应用后对所有照片生效，地图只预览所选日期。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"+\" shifts photo times later. It applies to every photo; the map previews only the selected date."
+          }
+        }
+      }
+    },
     "%@ %lld" : {
       "localizations" : {
         "en" : {
@@ -129,7 +140,24 @@
         }
       }
     },
+    "%@的 %lld 个都没匹配上" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of the %2$lld files in %1$@ matched"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@的 %2$lld 个都没匹配上"
+          }
+        }
+      }
+    },
     "%@的 %lld 个都没轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -401,6 +429,26 @@
         }
       }
     },
+    "+1 小时" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+1 hr"
+          }
+        }
+      }
+    },
+    "+5 分钟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
+          }
+        }
+      }
+    },
     "±%lldm" : {
       "localizations" : {
         "en" : {
@@ -413,6 +461,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "±%lldm"
+          }
+        }
+      }
+    },
+    "−1 小时" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−1 hr"
+          }
+        }
+      }
+    },
+    "−5 分钟" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "−5 min"
           }
         }
       }
@@ -482,6 +550,7 @@
       }
     },
     "App 不会自动改你的相册。等你回家打开它，勾选缺位置的文件，一键补上。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -561,6 +630,16 @@
         }
       }
     },
+    "不偏移" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No offset"
+          }
+        }
+      }
+    },
     "不做什么" : {
       "localizations" : {
         "en" : {
@@ -573,6 +652,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不做什么"
+          }
+        }
+      }
+    },
+    "不开也能手动指定地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual places work without it"
           }
         }
       }
@@ -797,6 +886,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "会分成约 %lld 批写入，可能要几分钟，期间别退出 App。"
+          }
+        }
+      }
+    },
+    "位置与轨迹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location & track"
           }
         }
       }
@@ -1123,6 +1222,7 @@
       }
     },
     "关掉 App 就记不到轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1330,6 +1430,16 @@
         }
       }
     },
+    "分钟微调" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine-tune (min)"
+          }
+        }
+      }
+    },
     "切回标准" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1460,6 +1570,7 @@
       }
     },
     "去打开定位" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1491,7 +1602,18 @@
         }
       }
     },
+    "去设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
     "去设置打开定位" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1524,6 +1646,7 @@
       }
     },
     "去设置改成「始终允许」" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1556,6 +1679,7 @@
       }
     },
     "去设置看看" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1583,6 +1707,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "去过 %lld 天的地方"
+          }
+        }
+      }
+    },
+    "参考" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reference"
           }
         }
       }
@@ -1715,6 +1849,16 @@
         }
       }
     },
+    "只影响缺位置照片的匹配；参考照片、轨迹和文件里的拍摄时间都不变。应用后全局生效，地图只预览所选日期。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only matching for photos missing a location is affected; located reference photos, the track, and capture times inside your files stay unchanged. Applies to the whole library; the map previews one date."
+          }
+        }
+      }
+    },
     "只授权了部分照片" : {
       "localizations" : {
         "en" : {
@@ -1763,6 +1907,17 @@
         }
       }
     },
+    "只调整缺位置照片的时间；参考照片和轨迹不动。应用后全局生效，地图只预览所选日期。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only photos missing a location are shifted; located references and the track stay fixed. Applies to the whole library; the map previews one date."
+          }
+        }
+      }
+    },
     "可以手动发到 %@。在「设置 → 邮件」里添加账户后，这个按钮会直接打开写好的草稿。" : {
       "localizations" : {
         "en" : {
@@ -1795,6 +1950,16 @@
         }
       }
     },
+    "可选；不开也能靠相册里带定位的照片，或手动指定地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. You can also use located photos or set places manually without it."
+          }
+        }
+      }
+    },
     "名称" : {
       "localizations" : {
         "en" : {
@@ -1807,6 +1972,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "后台轨迹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background track"
+          }
+        }
+      }
+    },
+    "后台轨迹只在前台记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track: while open only"
+          }
+        }
+      }
+    },
+    "后台轨迹可选：开了更准；不开也能靠带定位的照片或手动指定地点。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background track is optional: it's more precise, and you can also use located photos or set places manually."
+          }
+        }
+      }
+    },
+    "后台轨迹未开启（可选）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background track off (optional)"
           }
         }
       }
@@ -1988,6 +2193,7 @@
       }
     },
     "媒体类型、拍摄时间、是否已有位置、生成缩略图" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1999,6 +2205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "媒体类型、拍摄时间、是否已有位置、生成缩略图"
+          }
+        }
+      }
+    },
+    "媒体类型、拍摄时间、是否已有位置及其坐标、生成缩略图" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media type, capture date, whether a location exists and its coordinates, and thumbnails."
           }
         }
       }
@@ -2100,6 +2316,7 @@
       }
     },
     "定位" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2115,7 +2332,18 @@
         }
       }
     },
+    "定位（可选）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location (optional)"
+          }
+        }
+      }
+    },
     "定位「始终允许」" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2180,6 +2408,7 @@
       }
     },
     "定位被关掉了" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2196,6 +2425,7 @@
       }
     },
     "定位被系统限制住了（家长控制、屏幕使用时间或公司设备管理），App 没法弹授权框，也没法绕开。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2211,7 +2441,18 @@
         }
       }
     },
+    "对上了，就把地点补给它" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When they line up, the place is filled in"
+          }
+        }
+      }
+    },
     "对上了，就把那个地点补给它" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2308,6 +2549,7 @@
       }
     },
     "已授权？去系统设置确认" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2484,6 +2726,36 @@
         }
       }
     },
+    "带位置的照片和视频按拍摄时间参与匹配，只在本机读取" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Located photos and videos are used as timing references, read only on this device."
+          }
+        }
+      }
+    },
+    "带定位的照片和后台轨迹会作参考；都没有的可以手动指定地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Located photos and the background track are used as references; anything left can be set manually."
+          }
+        }
+      }
+    },
+    "带定位的照片和视频，先当参考" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Located photos and videos are used as references first"
+          }
+        }
+      }
+    },
     "带着手机走一段路，回来再看。" : {
       "localizations" : {
         "en" : {
@@ -2512,6 +2784,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用"
+          }
+        }
+      }
+    },
+    "开启" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        }
+      }
+    },
+    "开启后台轨迹（可选）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background track (optional)"
           }
         }
       }
@@ -2597,6 +2889,7 @@
       }
     },
     "所以它补的是「你当时在哪」，比手动在地图上点一个点更靠谱。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2629,6 +2922,7 @@
       }
     },
     "手机在后台记下你走过的位置" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2660,7 +2954,24 @@
         }
       }
     },
+    "扫了 %lld 个，已有位置 %lld 个当参考，无时间 %lld 个" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanned %1$lld; %2$lld located items are references; %3$lld have no date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "扫了 %1$lld 个，已有位置 %2$lld 个当参考，无时间 %3$lld 个"
+          }
+        }
+      }
+    },
     "扫了 %lld 个，已有位置 %lld 个跳过，无时间 %lld 个" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2821,6 +3132,7 @@
       }
     },
     "授权定位" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3013,6 +3325,7 @@
       }
     },
     "攒够轨迹再回来" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3093,6 +3406,7 @@
       }
     },
     "无轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3136,6 +3450,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "旧数据库读不了，已经原样备份成 %@，新建的库是空的。之前补进相册的位置不受影响。"
+          }
+        }
+      }
+    },
+    "时间校准" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time calibration"
           }
         }
       }
@@ -3280,6 +3604,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未命名地点"
+          }
+        }
+      }
+    },
+    "未开启" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
           }
         }
       }
@@ -3460,6 +3794,16 @@
         }
       }
     },
+    "正在计算…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculating…"
+          }
+        }
+      }
+    },
     "正在认这个位置…" : {
       "localizations" : {
         "en" : {
@@ -3472,6 +3816,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在认这个位置…"
+          }
+        }
+      }
+    },
+    "没匹配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unmatched"
+          }
+        }
+      }
+    },
+    "没匹配的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unmatched"
+          }
+        }
+      }
+    },
+    "没匹配的 %lld 个" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld unmatched"
           }
         }
       }
@@ -3540,7 +3914,18 @@
         }
       }
     },
+    "没有可用的位置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No location available"
+          }
+        }
+      }
+    },
     "没有可用的轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3557,6 +3942,7 @@
       }
     },
     "没有定位就记不了轨迹。缺位置的照片只能一张张指定地点，补全效果会差很多。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3621,6 +4007,7 @@
       }
     },
     "没轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3637,6 +4024,7 @@
       }
     },
     "没轨迹的" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3653,6 +4041,7 @@
       }
     },
     "没轨迹的 %lld 个" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3813,6 +4202,7 @@
       }
     },
     "照片和视频带着拍摄时间进来" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3840,6 +4230,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "照片库"
+          }
+        }
+      }
+    },
+    "照片时间" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo time"
+          }
+        }
+      }
+    },
+    "照片时间偏移" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo time offset"
+          }
+        }
+      }
+    },
+    "照片时间偏移只保存在本机，用于匹配；不会改动照片和视频的拍摄时间。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo time offset is stored on this device and used for matching only; it never changes the capture time in your photos or videos."
           }
         }
       }
@@ -3927,6 +4348,7 @@
       }
     },
     "现在是「使用期间」。关掉 App 就停止记录，那段时间拍的照片补不上；改成「始终允许」才管用。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3943,6 +4365,7 @@
       }
     },
     "现在是「使用期间」授权。一退出 App 就停止记录，那段时间拍的照片基本补不上位置。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3986,6 +4409,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用指定地点补这张"
+          }
+        }
+      }
+    },
+    "相册参考" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo reference"
           }
         }
       }
@@ -4168,6 +4601,7 @@
       }
     },
     "系统里已经把定位关掉了，App 没法再弹授权框。到「设置 › 隐私与安全性 › 定位服务」打开「万能GPS补全」并选「始终允许」；如果最上面的「定位服务」总开关也是关的，先把它打开。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4227,6 +4661,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续"
+          }
+        }
+      }
+    },
+    "缺位置的文件按拍摄时间对过去" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files missing a place are matched by capture time"
           }
         }
       }
@@ -4424,6 +4868,7 @@
       }
     },
     "要选「完全访问」。这样才能看到哪些照片和视频缺位置，也才能把地点写回去。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4712,6 +5157,7 @@
       }
     },
     "轨迹从装好 App 那天才开始记，更早的可以点进去手动指定地点" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4776,6 +5222,7 @@
       }
     },
     "轨迹数据" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4819,6 +5266,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轨迹采集"
+          }
+        }
+      }
+    },
+    "轨迹采集（可选）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track recording (optional)"
           }
         }
       }
@@ -4919,6 +5376,16 @@
         }
       }
     },
+    "这一天没有缺位置的照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos without a location on this day"
+          }
+        }
+      }
+    },
     "这一批" : {
       "localizations" : {
         "en" : {
@@ -4951,6 +5418,16 @@
         }
       }
     },
+    "这个偏移下没有匹配结果" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches with this offset"
+          }
+        }
+      }
+    },
     "这个范围里" : {
       "localizations" : {
         "en" : {
@@ -4968,6 +5445,7 @@
       }
     },
     "这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。点进去可以手动指定地点。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4979,6 +5457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这些文件的拍摄时间附近，App 没记录到位置——多半是那会儿没开定位，或者还没装。点进去可以手动指定地点。"
+          }
+        }
+      }
+    },
+    "这些文件的拍摄时间附近没有可用位置。带定位的照片、后台轨迹都可作参考；也可以手动指定地点，或调整时间偏移。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no usable place near the capture time of these files. Located photos and the background track can be used as references; you can also set a place manually or adjust the time offset."
           }
         }
       }
@@ -4999,7 +5487,18 @@
         }
       }
     },
+    "这些没匹配的文件，拍摄时间从 %@。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These unmatched files were taken from %@."
+          }
+        }
+      }
+    },
     "这些没轨迹的文件，拍摄时间从 %@。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5015,7 +5514,18 @@
         }
       }
     },
+    "这几天没有未匹配的文件，换个范围。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No unmatched files in these days — try another range."
+          }
+        }
+      }
+    },
     "这几天没有没轨迹的文件，换个范围。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5048,6 +5558,7 @@
       }
     },
     "这是核心。选了始终允许，你出门拍照时系统会在移动时叫醒 App 记一个位置点；只选「使用期间」，关掉 App 就断了。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5176,10 +5687,38 @@
         }
       }
     },
-    "适用版本 1.0.1 起 · 最后更新 2026-12-13" : {
-
+    "适用版本 1.0.1 起 · 最后更新 2026-12-19" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies from version 1.0.1 · Last updated 2026-12-19"
+          }
+        }
+      }
+    },
+    "选「完全访问」，找到所有缺位置的照片和视频；带定位的会当参考。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Full Access to find all photos and videos without a location; the ones with a location become references."
+          }
+        }
+      }
+    },
+    "选中的文件没有可用的位置建议" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected files have no location suggestion"
+          }
+        }
+      }
     },
     "选中的文件没有可用的轨迹建议" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5275,7 +5814,18 @@
         }
       }
     },
+    "附近没有可用的位置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No usable location nearby"
+          }
+        }
+      }
+    },
     "附近没有轨迹" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5303,6 +5853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐私政策"
+          }
+        }
+      }
+    },
+    "预览日期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview date"
           }
         }
       }
@@ -5352,6 +5912,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高精度模式会一直开 GPS"
+          }
+        }
+      }
+    },
+    "高精度模式会连续定位，直到切回其他模式。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precise mode keeps locating continuously until you switch back."
           }
         }
       }

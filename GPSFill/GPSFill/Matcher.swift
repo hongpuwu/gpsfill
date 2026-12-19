@@ -11,7 +11,7 @@ struct MatchResult: Sendable, Hashable {
     /// 依据，详情页展示用
     var note: String
 
-    static let none = MatchResult(confidence: .none, note: String(localized: "附近没有轨迹"))
+    static let none = MatchResult(confidence: .none, note: String(localized: "附近没有可用的位置"))
 
     var hasPosition: Bool { latitude != nil && longitude != nil }
 
@@ -56,7 +56,7 @@ struct Matcher: Sendable {
         guard !anchors.isEmpty else { return .none }
 
         // 1. 落在停留段里
-        if let stay = stays.first(where: { $0.contains(date) }) {
+        if let stay = stay(containing: date) {
             let radius = max(stay.radius, 20)
             return MatchResult(confidence: .high,
                                latitude: stay.latitude,
@@ -161,6 +161,24 @@ struct Matcher: Sendable {
         default:
             return nil
         }
+    }
+
+    /// 停留段按开始时间递增且互不重叠，直接用二分找，别在照片锚点多时线性扫。
+    private func stay(containing date: Date) -> Stay? {
+        var low = 0
+        var high = stays.count - 1
+        var candidate: Int?
+        while low <= high {
+            let mid = (low + high) / 2
+            if stays[mid].start <= date {
+                candidate = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        guard let candidate, stays[candidate].contains(date) else { return nil }
+        return stays[candidate]
     }
 
     // MARK: - 停留段

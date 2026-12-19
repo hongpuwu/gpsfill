@@ -15,17 +15,29 @@ struct PrivacyPolicyView: View {
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    section("轨迹数据") {
+                    section("位置与轨迹") {
+                        line("后台轨迹", "可选；不开也能靠相册里带定位的照片，或手动指定地点")
                         line("存放位置", "仅本机 App 的沙盒目录")
                         line("是否上传", "否。没有服务器，App 里没有任何上报代码")
                         line("保留期限", "90 天以上的轨迹点自动降采样，每 30 分钟最多留 1 个")
                         line("删除方式", "设置 → 数据 → 清空轨迹数据，立即删除")
+                        Text("高精度模式会连续定位，直到切回其他模式。")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
                     }
 
                     section("照片库") {
-                        line("读取", "媒体类型、拍摄时间、是否已有位置、生成缩略图")
+                        line("读取", "媒体类型、拍摄时间、是否已有位置及其坐标、生成缩略图")
+                        line("参考", "带位置的照片和视频按拍摄时间参与匹配，只在本机读取")
                         line("写入", "只写相册数据库里的位置字段，照片和视频文件一个字节都不改")
                         line("是否上传", "否。缩略图只在本地渲染")
+                    }
+
+                    section("时间校准") {
+                        Text("照片时间偏移只保存在本机，用于匹配；不会改动照片和视频的拍摄时间。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     section("地名查询") {
@@ -57,7 +69,7 @@ struct PrivacyPolicyView: View {
                         bullet("不自动改你的相册，所有写入都要你手动勾选并确认")
                     }
 
-                    Text("适用版本 1.0.1 起 · 最后更新 2026-12-13")
+                    Text("适用版本 1.0.1 起 · 最后更新 2026-12-19")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
