@@ -6,7 +6,7 @@ import UIKit
 
 /// 统一管理照片库和定位的授权状态
 @MainActor
-final class PermissionStore: ObservableObject {
+final class PermissionStore: NSObject, ObservableObject {
 
     @Published private(set) var photoStatus: PHAuthorizationStatus = .notDetermined
     @Published private(set) var locationStatus: CLAuthorizationStatus = .notDetermined
@@ -14,15 +14,18 @@ final class PermissionStore: ObservableObject {
     @Published private(set) var isRequesting = false
 
     private let locationManager = CLLocationManager()
-    private var pollTask: Task<Void, Never>?
+    /// 用户点了「开启后台轨迹」后，先拿「使用期间」，拿到再请求升级「始终允许」
+    private var pendingAlwaysUpgrade = false
 
-    init() {
+    override init() {
         // 用户可能在系统设置里改过，进页面先读真实状态。
         // 照片状态也要在 init 里读：否则首帧 isReady 是 false，
         // 已经授权过的用户会先闪一下引导页，首页权限提示也会晚一帧才对。
         photoStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         locationStatus = locationManager.authorizationStatus
         accuracyAuthorization = locationManager.accuracyAuthorization
+        super.init()
+        locationManager.delegate = self
     }
 
     var photosOK: Bool {
@@ -73,8 +76,8 @@ final class PermissionStore: ObservableObject {
 
     func refresh() async {
         photoStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        locationStatus = locationManager.authorizationStatus
-        accuracyAuthorization = locationManager.accuracyAuthorization
+        updateLocation(locationManager.authorizationStatus,
+                       accuracy: locationManager.accuracyAuthorization)
     }
 
     func requestPhotos() async {
@@ -86,30 +89,55 @@ final class PermissionStore: ObservableObject {
     }
 
     /// 请求定位。要「始终允许」才有后台轨迹。
+    ///
+    /// 必须先申请「使用期间」，再申请升级「始终允许」。如果从 notDetermined 直接
+    /// requestAlwaysAuthorization，用户选「使用 App 期间」时系统会先给一个临时 Always
+    /// （authorizationStatus 报 authorizedAlways）；等以后第二个确认框选了「仅在使用期间」
+    /// 又悄悄降回 WhenInUse。不监听 delegate 的话，App 会一直误显示「始终允许」。
     func requestLocation() async {
         isRequesting = true
         defer { isRequesting = false }
 
-        let before = locationManager.authorizationStatus
-
-        switch before {
-        case .notDetermined, .authorizedWhenInUse:
-            // 第一次要会先给「使用期间」，已经是「使用期间」的再要一次会弹升级窗。
-            // 升级窗每个安装只弹一次，之后调用不会再有反应——所以必须等状态真的变了，
-            // 不能拿「状态不是 notDetermined」当已答复。
+        switch locationManager.authorizationStatus {
+        case .notDetermined:
+            pendingAlwaysUpgrade = true
+            locationManager.requestWhenInUseAuthorization()
+            await waitForLocationChange(.notDetermined)
+            requestAlwaysIfPending()
+        case .authorizedWhenInUse:
+            // 已经有「使用期间」，直接请求升级「始终允许」。
             locationManager.requestAlwaysAuthorization()
-            await waitForLocationChange(before)
         default:
+            pendingAlwaysUpgrade = false
             break
         }
 
-        locationStatus = locationManager.authorizationStatus
-        accuracyAuthorization = locationManager.accuracyAuthorization
+        updateLocation(locationManager.authorizationStatus,
+                       accuracy: locationManager.accuracyAuthorization)
+    }
+
+    /// 等用户回答完第一张授权框后，紧接着请求升级「始终允许」。
+    private func requestAlwaysIfPending() {
+        guard pendingAlwaysUpgrade else { return }
+        switch locationManager.authorizationStatus {
+        case .authorizedWhenInUse:
+            pendingAlwaysUpgrade = false
+            locationManager.requestAlwaysAuthorization()
+        case .notDetermined:
+            break
+        default:
+            pendingAlwaysUpgrade = false
+        }
+    }
+
+    private func updateLocation(_ status: CLAuthorizationStatus,
+                                accuracy: CLAccuracyAuthorization) {
+        if locationStatus != status { locationStatus = status }
+        if accuracyAuthorization != accuracy { accuracyAuthorization = accuracy }
     }
 
     /// 等到状态和请求前不一样为止（最长约 6 秒）
     private func waitForLocationChange(_ before: CLAuthorizationStatus, timeout: Int = 12) async {
-        pollTask?.cancel()
         for _ in 0..<timeout {
             try? await Task.sleep(nanoseconds: 500_000_000)
             if locationManager.authorizationStatus != before { return }
@@ -151,6 +179,21 @@ final class PermissionStore: ObservableObject {
             await requestPhotos()
         } else {
             openSettings()
+        }
+    }
+}
+
+// MARK: - CLLocationManagerDelegate
+
+extension PermissionStore: CLLocationManagerDelegate {
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        let accuracy = manager.accuracyAuthorization
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.updateLocation(status, accuracy: accuracy)
+            self.requestAlwaysIfPending()
         }
     }
 }
