@@ -141,10 +141,17 @@ struct HomeView: View {
         switch permissions.locationStatus {
         case .authorizedWhenInUse:
             return String(localized: "后台轨迹只在前台记录")
-        case .denied:
-            return String(localized: "后台轨迹未开启（可选）")
         default:
-            return String(localized: "开启后台轨迹（可选）")
+            return String(localized: "后台轨迹未开启")
+        }
+    }
+
+    private var locationOptionBenefit: String {
+        switch permissions.locationStatus {
+        case .authorizedWhenInUse:
+            return String(localized: "改成「始终允许」后，随时都能匹配到位置，几乎不耗电")
+        default:
+            return String(localized: "开启后台轨迹后，随时都能匹配到位置，几乎不耗电")
         }
     }
 
@@ -158,10 +165,35 @@ struct HomeView: View {
         Button {
             Task { await permissions.requestLocationAccess() }
         } label: {
-            compactNoticeLabel(icon: "location",
-                               tint: .accentColor,
-                               title: locationOptionTitle,
-                               actionTitle: locationOptionActionTitle)
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "location")
+                    .font(.footnote)
+                    .foregroundStyle(Color.accentColor)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(locationOptionTitle)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.primary)
+                    Text(locationOptionBenefit)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 6)
+
+                Text(locationOptionActionTitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.accentColor)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(Color.accentColor.opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
     }

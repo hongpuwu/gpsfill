@@ -68,6 +68,8 @@ struct MatchPreview: Sendable {
     }
 
     var pins: [Pin] = []
+    /// 这一天所有缺位置的文件（按原始拍摄时间倒序），给照片预览条用
+    var rows: [MediaRow] = []
     var totalCount = 0
 
     var highCount: Int { pins.filter { $0.confidence == .high }.count }

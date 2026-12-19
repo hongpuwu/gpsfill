@@ -16,7 +16,7 @@ struct PrivacyPolicyView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     section("位置与轨迹") {
-                        line("后台轨迹", "可选；不开也能靠相册里带定位的照片，或手动指定地点")
+                        line("后台轨迹", "开启后会在后台记录位置，让匹配更准；不开也能靠相册里带定位的照片，或手动指定地点")
                         line("存放位置", "仅本机 App 的沙盒目录")
                         line("是否上传", "否。没有服务器，App 里没有任何上报代码")
                         line("保留期限", "90 天以上的轨迹点自动降采样，每 30 分钟最多留 1 个")

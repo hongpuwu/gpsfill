@@ -34,7 +34,7 @@ struct SettingsView: View {
 
                     permissionRow(
                         icon: "location.fill",
-                        title: String(localized: "定位（可选）"),
+                        title: String(localized: "定位"),
                         value: permissions.locationStatusText,
                         ok: permissions.hasAlwaysLocation,
                         warning: locationWarning,
@@ -84,7 +84,7 @@ struct SettingsView: View {
                     Button("看轨迹明细") { showTrackLog = true }
                         .disabled(recorder.anchorCount == 0)
                 } header: {
-                    Text("轨迹采集（可选）")
+                    Text("轨迹采集")
                 } footer: {
                     Text(trackFooterText)
                 }
@@ -272,8 +272,14 @@ struct SettingsView: View {
 
     private var locationWarning: String? {
         if permissions.hasAlwaysLocation { return nil }
-        if permissions.locationOK { return String(localized: "轨迹只在打开 App 时才记") }
-        return String(localized: "不开也能手动指定地点")
+        switch permissions.locationStatus {
+        case .authorizedWhenInUse:
+            return String(localized: "改成「始终允许」后，随时都能匹配到位置，几乎不耗电")
+        case .restricted:
+            return String(localized: "系统限制了定位")
+        default:
+            return String(localized: "开启后台轨迹后，随时都能匹配到位置，几乎不耗电")
+        }
     }
 
     private func permissionRow(icon: String,

@@ -73,7 +73,7 @@ struct OnboardingView: View {
                 principleLine("3", String(localized: "对上了，就把地点补给它"))
             }
 
-            Text("后台轨迹可选：开了更准；不开也能靠带定位的照片或手动指定地点。")
+            Text("开启后台轨迹后，随时都能匹配到位置，几乎不耗电")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -381,6 +381,7 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
 
         var preview = MatchPreview()
         preview.totalCount = items.count
+        preview.rows = rows
         for row in rows {
             guard let latitude = row.match.latitude,
                   let longitude = row.match.longitude else { continue }

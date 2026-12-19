@@ -13,6 +13,7 @@ struct TimeOffsetView: View {
     @State private var isLoading = true
     @State private var isApplying = false
     @State private var camera: MapCameraPosition = .automatic
+    @State private var selectedPhoto: MediaRow?
 
     init(day: Date, minutes: Int) {
         _draftMinutes = State(initialValue: TimeOffset.clamped(minutes))
@@ -24,6 +25,9 @@ struct TimeOffsetView: View {
             VStack(spacing: 0) {
                 topBar
                 map
+                if !preview.rows.isEmpty {
+                    photoStrip
+                }
                 controls
             }
             .background(Color(.systemGroupedBackground))
@@ -49,6 +53,9 @@ struct TimeOffsetView: View {
             }
             .task(id: request) {
                 await loadPreview()
+            }
+            .sheet(item: $selectedPhoto) { row in
+                TimeOffsetPhotoPreview(row: row, offsetMinutes: draftMinutes)
             }
             .onAppear {
                 if case .automatic = camera, let center = library.latestAnchorCoordinate {
@@ -122,7 +129,7 @@ struct TimeOffsetView: View {
                 emptyOverlay("这个偏移下没有匹配结果")
             }
         }
-        .frame(minHeight: 220, maxHeight: .infinity)
+        .frame(minHeight: 200, maxHeight: .infinity)
     }
 
     private var loadingOverlay: some View {
@@ -144,6 +151,70 @@ struct TimeOffsetView: View {
             .padding(.vertical, 10)
             .background(.regularMaterial, in: Capsule())
             .padding(16)
+    }
+
+    // MARK: - 照片预览
+
+    private var photoStrip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("照片预览")
+                    .font(.footnote.weight(.semibold))
+                Spacer()
+                Text("点开看大图")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 10) {
+                    ForEach(preview.rows) { row in
+                        Button {
+                            selectedPhoto = row
+                        } label: {
+                            VStack(spacing: 4) {
+                                ZStack(alignment: .bottomTrailing) {
+                                    AssetThumbnail(localIdentifier: row.id,
+                                                   isVideo: row.item.isVideo,
+                                                   size: 54)
+                                    Circle()
+                                        .fill(confidenceColor(row.match.confidence))
+                                        .frame(width: 10, height: 10)
+                                        .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                                        .padding(3)
+                                }
+                                Text(row.date.formatted(date: .omitted, time: .shortened))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(row.date.formatted(.dateTime.year().month().day().hour().minute())))
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .frame(height: 72)
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(.bar)
+        .overlay(alignment: .top) {
+            Divider()
+        }
+        .disabled(isLoading)
+        .opacity(isLoading ? 0.6 : 1)
+    }
+
+    private func confidenceColor(_ confidence: Confidence) -> Color {
+        switch confidence {
+        case .high: return .green
+        case .medium: return .orange
+        case .none: return .gray
+        }
     }
 
     // MARK: - 底部控制
@@ -239,6 +310,15 @@ struct TimeOffsetView: View {
         preview = result
         isLoading = false
         fitCamera(to: result.pins)
+
+        #if DEBUG
+        // 命令行没法点缩略图，用它直接打开第一张能匹配到的照片预览
+        if ProcessInfo.processInfo.environment["GPSFILL_DEBUG_PHOTO_PREVIEW"] == "1",
+           selectedPhoto == nil,
+           let row = result.rows.first(where: { $0.match.hasPosition }) ?? result.rows.first {
+            selectedPhoto = row
+        }
+        #endif
     }
 
     private func fitCamera(to pins: [MatchPreview.Pin]) {

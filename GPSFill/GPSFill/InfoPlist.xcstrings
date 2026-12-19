@@ -36,7 +36,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Optional background tracking: GPS Fill records where you go in the background so it can add the place to photos and videos taken earlier, based on their capture time. Location stays on this device and is never uploaded."
+            "value" : "GPS Fill records where you go in the background so it can add the place to photos and videos taken earlier, based on their capture time. Location stays on this device and is never uploaded."
           }
         },
         "zh-Hans" : {

@@ -657,6 +657,7 @@
       }
     },
     "不开也能手动指定地点" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1537,6 +1538,16 @@
         }
       }
     },
+    "匹配时间" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match time"
+          }
+        }
+      }
+    },
     "区域: %@" : {
       "localizations" : {
         "en" : {
@@ -1997,6 +2008,7 @@
       }
     },
     "后台轨迹可选：开了更准；不开也能靠带定位的照片或手动指定地点。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2006,7 +2018,18 @@
         }
       }
     },
+    "后台轨迹未开启" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background track off"
+          }
+        }
+      }
+    },
     "后台轨迹未开启（可选）" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2316,7 +2339,6 @@
       }
     },
     "定位" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2333,6 +2355,7 @@
       }
     },
     "定位（可选）" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2799,11 +2822,22 @@
       }
     },
     "开启后台轨迹（可选）" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Background track (optional)"
+          }
+        }
+      }
+    },
+    "开启后台轨迹后，随时都能匹配到位置，几乎不耗电" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on background tracking to match places at any time — it barely uses battery."
           }
         }
       }
@@ -3063,6 +3097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把坐标显示成地名、或搜索地名时，用的是系统自带的 CLGeocoder 和 MKLocalSearch。这些请求由 iOS 直接发往 Apple 的地图服务（大陆底图由高德提供），App 自身不收集、不记录、不上传。"
+          }
+        }
+      }
+    },
+    "拍摄时间" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo time"
           }
         }
       }
@@ -3337,6 +3381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "攒够轨迹再回来"
+          }
+        }
+      }
+    },
+    "改成「始终允许」后，随时都能匹配到位置，几乎不耗电" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set it to Always to match places at any time — it barely uses battery."
           }
         }
       }
@@ -4185,6 +4239,16 @@
         }
       }
     },
+    "点开看大图" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap for a larger view"
+          }
+        }
+      }
+    },
     "照片" : {
       "localizations" : {
         "en" : {
@@ -4277,6 +4341,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "照片权限"
+          }
+        }
+      }
+    },
+    "照片预览" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo preview"
           }
         }
       }
@@ -4519,6 +4593,16 @@
         }
       }
     },
+    "视频预览" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video preview"
+          }
+        }
+      }
+    },
     "空" : {
       "localizations" : {
         "en" : {
@@ -4613,6 +4697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系统里已经把定位关掉了，App 没法再弹授权框。到「设置 › 隐私与安全性 › 定位服务」打开「万能GPS补全」并选「始终允许」；如果最上面的「定位服务」总开关也是关的，先把它打开。"
+          }
+        }
+      }
+    },
+    "系统限制了定位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location is restricted by the system"
           }
         }
       }
@@ -5190,6 +5284,7 @@
       }
     },
     "轨迹只在打开 App 时才记" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5271,6 +5366,7 @@
       }
     },
     "轨迹采集（可选）" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5938,6 +6034,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认范围"
+          }
+        }
+      }
+    },
+    "开启后会在后台记录位置，让匹配更准；不开也能靠相册里带定位的照片，或手动指定地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When turned on, it records location in the background for more accurate matching; if you leave it off, you can still use located photos or set places manually."
           }
         }
       }
