@@ -747,6 +747,37 @@
         }
       }
     },
+    "两种定位方式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two ways to get a location"
+          }
+        }
+      }
+    },
+    "两种方式可以一起用；后台轨迹不开也能用相册参考。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both work together; if you leave background tracking off, photo references still work. Photos and videos without a location are matched to those references by capture time, and the place is filled in."
+          }
+        }
+      }
+    },
+    "两种方式可以一起用。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use both together. Photos and videos without a location are matched to those references by capture time, and the place is filled in."
+          }
+        }
+      }
+    },
     "个" : {
       "localizations" : {
         "en" : {
@@ -1962,6 +1993,7 @@
       }
     },
     "可选；不开也能靠相册里带定位的照片，或手动指定地点" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2275,6 +2307,7 @@
       }
     },
     "它是怎么做到的" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2465,6 +2498,7 @@
       }
     },
     "对上了，就把地点补给它" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2535,6 +2569,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "差 %lld 秒有记录"
+          }
+        }
+      }
+    },
+    "已开启" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "已开启。随时都能匹配到位置，几乎不耗电。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On. Places are available to match at any time — and it barely uses battery."
           }
         }
       }
@@ -2770,11 +2825,22 @@
       }
     },
     "带定位的照片和视频，先当参考" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Located photos and videos are used as references first"
+          }
+        }
+      }
+    },
+    "带定位的照片和视频，直接当参考。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Located photos and videos are used as references."
           }
         }
       }
@@ -2817,6 +2883,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn On"
+          }
+        }
+      }
+    },
+    "开启后会在后台记录位置，让匹配更准；不开也能靠相册里带定位的照片，或手动指定地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When turned on, it records location in the background for more accurate matching; if you leave it off, you can still use located photos or set places manually."
+          }
+        }
+      }
+    },
+    "开启后台轨迹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on background tracking"
           }
         }
       }
@@ -4760,6 +4846,7 @@
       }
     },
     "缺位置的文件按拍摄时间对过去" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5794,11 +5881,22 @@
       }
     },
     "选「完全访问」，找到所有缺位置的照片和视频；带定位的会当参考。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose Full Access to find all photos and videos without a location; the ones with a location become references."
+          }
+        }
+      }
+    },
+    "选「完全访问」，用来找出缺位置的照片和视频。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Full Access so the app can find photos and videos missing a location."
           }
         }
       }
@@ -5953,6 +6051,26 @@
         }
       }
     },
+    "随时都能匹配到位置，几乎不耗电。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Places are available to match at any time — and it barely uses battery."
+          }
+        }
+      }
+    },
+    "需要开启位置。开启后，随时都能匹配到位置，几乎不耗电。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs location access. Once on, places are available to match at any time — and it barely uses battery."
+          }
+        }
+      }
+    },
     "预览日期" : {
       "localizations" : {
         "en" : {
@@ -6034,16 +6152,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认范围"
-          }
-        }
-      }
-    },
-    "开启后会在后台记录位置，让匹配更准；不开也能靠相册里带定位的照片，或手动指定地点" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When turned on, it records location in the background for more accurate matching; if you leave it off, you can still use located photos or set places manually."
           }
         }
       }

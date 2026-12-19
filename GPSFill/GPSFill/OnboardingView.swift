@@ -9,12 +9,12 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
 
-                principleCard
+                referenceCard
 
                 stepCard(
                     index: 1,
                     title: String(localized: "读取照片库"),
-                    detail: String(localized: "选「完全访问」，找到所有缺位置的照片和视频；带定位的会当参考。"),
+                    detail: String(localized: "选「完全访问」，用来找出缺位置的照片和视频。"),
                     done: permissions.photosFull,
                     partial: permissions.photoStatus == .limited,
                     actionTitle: photosActionTitle,
@@ -60,37 +60,105 @@ struct OnboardingView: View {
         .padding(.top, 20)
     }
 
-    // MARK: - 原理
+    // MARK: - 两种定位方式
 
-    private var principleCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("它是怎么做到的", systemImage: "lightbulb")
+    private var referenceCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("两种定位方式", systemImage: "lightbulb")
                 .font(.subheadline.weight(.semibold))
 
-            VStack(alignment: .leading, spacing: 8) {
-                principleLine("1", String(localized: "带定位的照片和视频，先当参考"))
-                principleLine("2", String(localized: "缺位置的文件按拍摄时间对过去"))
-                principleLine("3", String(localized: "对上了，就把地点补给它"))
-            }
+            methodRow(
+                symbol: "photo.on.rectangle",
+                title: String(localized: "相册参考"),
+                detail: String(localized: "带定位的照片和视频，直接当参考。"),
+                showsLocationControl: false
+            )
 
-            Text("开启后台轨迹后，随时都能匹配到位置，几乎不耗电")
-                .font(.caption)
+            methodRow(
+                symbol: "location",
+                title: String(localized: "后台轨迹"),
+                detail: trackDetail,
+                showsLocationControl: true
+            )
+
+            Divider()
+
+            Text("两种方式可以一起用；后台轨迹不开也能用相册参考。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。")
+                .font(.footnote)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func principleLine(_ number: String, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(number)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 14)
-            Text(text)
+    private var trackDetail: String {
+        switch permissions.locationStatus {
+        case .authorizedAlways:
+            return String(localized: "随时都能匹配到位置，几乎不耗电。")
+        case .authorizedWhenInUse:
+            return String(localized: "改成「始终允许」后，随时都能匹配到位置，几乎不耗电")
+        default:
+            return String(localized: "需要开启位置。开启后，随时都能匹配到位置，几乎不耗电。")
+        }
+    }
+
+    @ViewBuilder
+    private var locationControl: some View {
+        switch permissions.locationStatus {
+        case .authorizedAlways:
+            Label("已开启", systemImage: "checkmark.circle.fill")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.green)
+                .padding(.top, 3)
+        case .restricted:
+            Text("受系统限制")
                 .font(.footnote)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.secondary)
+                .padding(.top, 3)
+        default:
+            Button {
+                Task { await permissions.requestLocationAccess() }
+            } label: {
+                Label(locationButtonTitle, systemImage: "location")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(permissions.isRequesting)
+            .padding(.top, 3)
+        }
+    }
+
+    private var locationButtonTitle: String {
+        permissions.locationStatus == .notDetermined
+            ? String(localized: "开启后台轨迹")
+            : String(localized: "去设置")
+    }
+
+    private func methodRow(symbol: String,
+                           title: String,
+                           detail: String,
+                           showsLocationControl: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 32, height: 32)
+                .background(Color.accentColor.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if showsLocationControl {
+                    locationControl
+                }
+            }
         }
     }
 

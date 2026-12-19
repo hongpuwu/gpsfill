@@ -43,7 +43,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if permissions.isReady, let screen = AppDebug.pendingScreen {
+            if AppDebug.forceOnboarding {
+                OnboardingView()
+                    .environmentObject(permissions)
+            } else if permissions.isReady, let screen = AppDebug.pendingScreen {
                 debugScreen(screen)
                     .environmentObject(permissions)
                     .environmentObject(library)
@@ -146,6 +149,14 @@ struct RootView: View {
 /// 就用 DEVICECTL_CHILD_GPSFILL_SHOW=<名字> 启动，直接落到那一页。
 /// Release 里 pendingScreen 恒为 nil，这段代码会被优化掉。
 enum AppDebug {
+
+    static var forceOnboarding: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["GPSFILL_DEBUG_ONBOARDING"] == "1"
+        #else
+        false
+        #endif
+    }
 
     static var pendingScreen: String? {
         #if DEBUG
