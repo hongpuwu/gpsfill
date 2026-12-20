@@ -93,16 +93,20 @@ final class TrackRecorder: NSObject, ObservableObject {
     private func applyMode() {
         switch mode {
         case .precise:
+            // 高精度是连续定位；默认的「静止后自动暂停」会让它停几小时。
+            manager.pausesLocationUpdatesAutomatically = false
             manager.allowsBackgroundLocationUpdates = true
             manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             manager.startUpdatingLocation()
 
         case .standard:
+            manager.pausesLocationUpdatesAutomatically = true
             manager.allowsBackgroundLocationUpdates = true
             manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
             manager.stopUpdatingLocation()
 
         case .saver:
+            manager.pausesLocationUpdatesAutomatically = true
             manager.allowsBackgroundLocationUpdates = false
             manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
             manager.stopUpdatingLocation()

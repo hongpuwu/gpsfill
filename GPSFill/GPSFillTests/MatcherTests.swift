@@ -29,6 +29,32 @@ final class MatcherTests: XCTestCase {
         XCTAssertNotNil(result.latitude)
     }
 
+    /// 原地待两小时不动，标准模式中间不会有点；同一地点的停留段仍要连起来
+    func testLongStationaryGapStillFormsStay() {
+        let anchors = [anchor(minutes: 0), anchor(minutes: 10),
+                       anchor(minutes: 130), anchor(minutes: 140)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(70 * 60))
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 30.25, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.14, accuracy: 0.0001)
+    }
+
+    /// 空档两端的锚点已经偏离 50m 以上，不能当成同一段停留
+    func testLongGapWithDifferentEndpointsDoesNotBridge() {
+        let anchors = [anchor(minutes: 0), anchor(minutes: 10),
+                       anchor(minutes: 130, lat: 30.2506), anchor(minutes: 140, lat: 30.2506)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(70 * 60))
+        XCTAssertEqual(result.confidence, .none)
+    }
+
+    /// 超过 3 小时的锚点空档不桥接
+    func testGapLongerThanBridgeLimitIsNotStay() {
+        let anchors = [anchor(minutes: 0), anchor(minutes: 10),
+                       anchor(minutes: 250), anchor(minutes: 260)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(130 * 60))
+        XCTAssertEqual(result.confidence, .none)
+    }
+
     /// 前后两个点间隔不到 5 分钟 → 插值，高置信
     func testInterpolationBetweenTwoAnchors() {
         let anchors = [anchor(minutes: 0, lat: 30.250, lon: 120.140),

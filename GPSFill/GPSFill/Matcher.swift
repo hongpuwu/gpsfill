@@ -32,6 +32,10 @@ struct Matcher: Sendable {
     // 规则阈值（见方案 §5.2）
     private static let stayMinDuration: TimeInterval = 5 * 60
     private static let stayMaxGap: TimeInterval = 20 * 60
+    /// 原地不动时，显著位置变化 / 停留事件本身就可能断上很久。只要空档两端的
+    /// 锚点还几乎在同一位置，空档内就可以按同一段停留来匹配。
+    private static let stayBridgeMaxGap: TimeInterval = 3 * 60 * 60
+    private static let stayBridgeRadius: Double = 50
     private static let stayRadius: Double = 150
 
     private static let interpolateMaxGap: TimeInterval = 5 * 60
@@ -195,7 +199,13 @@ struct Matcher: Sendable {
                 let next = anchors[end + 1]
                 let gap = next.timestamp.timeIntervalSince(anchors[end].timestamp)
                 let spread = distance(from: start, to: next)
-                guard gap < stayMaxGap, spread < stayRadius else { break }
+                guard spread < stayRadius else { break }
+
+                if gap >= stayMaxGap {
+                    // 常规的短间隔照旧；对长时间空档，只有两端几乎原地不动才桥接。
+                    guard gap < stayBridgeMaxGap,
+                          distance(from: anchors[end], to: next) < stayBridgeRadius else { break }
+                }
                 end += 1
             }
 
