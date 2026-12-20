@@ -633,7 +633,7 @@ final class PlacePickerModel: ObservableObject {
         do {
             let marks = try await geocoder.reverseGeocodeLocation(
                 CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude),
-                preferredLocale: Locale(identifier: "zh_Hans_CN")
+                preferredLocale: Locale.current
             )
             guard let mark = marks.first else {
                 pickFallback(coordinate)
@@ -663,8 +663,13 @@ final class PlacePickerModel: ObservableObject {
     }
 
     private func pickFallback(_ coordinate: CLLocationCoordinate2D) {
-        picked = PickedPlace(name: String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude),
-                             address: String(localized: "地图选点"),
+        // 系统反向地名偶尔只返回部分结果；先用已经查到的同区域地名兜底，
+        // 免得确认卡片只剩一串不太好认的坐标。坐标仍会保留在下面一行。
+        let coordinateText = String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude)
+        let cachedName = PlaceNameCache.shared.name(latitude: coordinate.latitude,
+                                                     longitude: coordinate.longitude)
+        picked = PickedPlace(name: cachedName ?? coordinateText,
+                             address: cachedName == nil ? String(localized: "地图选点") : coordinateText,
                              latitude: coordinate.latitude,
                              longitude: coordinate.longitude)
     }

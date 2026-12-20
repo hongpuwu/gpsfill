@@ -20,3 +20,9 @@ xcuserdata/
 
 # 设计/临时工作目录（含 headless Chrome 临时配置，绝不入库）
 design/
+
+# 本地测试 / 上架素材（体积大，不入库）
+.work/
+shots/
+app-store/
+app-store-kit.zip

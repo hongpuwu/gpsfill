@@ -63,7 +63,7 @@ final class PlaceNameCache: ObservableObject {
             do {
                 let placemarks = try await geocoder.reverseGeocodeLocation(
                     CLLocation(latitude: job.lat, longitude: job.lon),
-                    preferredLocale: Locale(identifier: "zh_Hans_CN")
+                    preferredLocale: Locale.current
                 )
                 text = placemarks.first.flatMap(Self.format)
             } catch {

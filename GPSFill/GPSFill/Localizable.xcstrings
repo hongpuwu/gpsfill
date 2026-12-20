@@ -3299,7 +3299,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search a place, e.g. “West Lake, Hangzhou”"
+            "value" : "Search a place or landmark"
           }
         },
         "zh-Hans" : {

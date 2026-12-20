@@ -29,7 +29,9 @@ iOS App。用相册里带定位的照片/视频当参考（后台轨迹可选）
 
 ✅ 付费：免费最多 100 张，完整版一次买断（非消耗型 `com.hongfeng.gpsfill.pro`，¥38 / $5.99）；免费计数双写 UserDefaults + Keychain，卸载重装不重置
 
-⬜ 上架前还差：App Store Connect 里创建 App 记录和内购商品、App Store 截图和演示视频、国内区 ICP 备案
+✅ 本地 App Store 上架包已备（中英截图、App Preview、2–3 分钟审核演示、商店文案、ASO、审核备注）：[`../app-store/README.md`](../app-store/README.md)
+
+⬜ 上架前还差：App Store Connect 里创建 App 记录和内购商品、上传公开演示视频并回填链接、提交审核、国内区 ICP 备案
 
 **能真正补了。** 写入只改相册数据库里的位置字段，照片和视频的文件本身一个字节都不动。
 
