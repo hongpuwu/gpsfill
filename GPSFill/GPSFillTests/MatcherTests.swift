@@ -47,11 +47,31 @@ final class MatcherTests: XCTestCase {
         XCTAssertEqual(result.confidence, .none)
     }
 
-    /// 超过 3 小时的锚点空档不桥接
+    /// 8 小时的锚点空档仍桥接为同一段停留
+    func testEightHourStationaryGapStillFormsStay() {
+        let anchors = [anchor(minutes: 0), anchor(minutes: 10),
+                       anchor(minutes: 490), anchor(minutes: 500)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(250 * 60))
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 30.25, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.14, accuracy: 0.0001)
+    }
+
+    /// 在一处待一整天、恰好 24 小时没有新锚点，仍算同一段停留
+    func testWholeDayStationaryGapStillFormsStay() {
+        let anchors = [anchor(minutes: 0), anchor(minutes: 10),
+                       anchor(minutes: 1450), anchor(minutes: 1460)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(720 * 60))
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 30.25, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.14, accuracy: 0.0001)
+    }
+
+    /// 超过 24 小时的锚点空档不桥接
     func testGapLongerThanBridgeLimitIsNotStay() {
         let anchors = [anchor(minutes: 0), anchor(minutes: 10),
-                       anchor(minutes: 250), anchor(minutes: 260)]
-        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(130 * 60))
+                       anchor(minutes: 1451), anchor(minutes: 1461)]
+        let result = GPSFill.Matcher(anchors: anchors).match(base.addingTimeInterval(720 * 60))
         XCTAssertEqual(result.confidence, .none)
     }
 
