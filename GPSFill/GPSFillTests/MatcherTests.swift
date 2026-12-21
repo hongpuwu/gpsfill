@@ -113,6 +113,52 @@ final class MatcherTests: XCTestCase {
         XCTAssertEqual(result.longitude ?? 0, 120.2, accuracy: 0.0001)
     }
 
+    /// 共享 iCloud 里另一台设备的参考照片，不能切断本机轨迹的停留段
+    func testTrackStaySurvivesConflictingPhotoReference() {
+        let track = [anchor(minutes: 0), anchor(minutes: 10),
+                     anchor(minutes: 1450), anchor(minutes: 1460)]
+        let otherDevicePhoto = anchor(minutes: 200, lat: 30.30, lon: 120.20,
+                                      source: .photoReference)
+        let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: track,
+                                                   photoAnchors: [otherDevicePhoto])
+        let result = GPSFill.MediaMatcher.match(date: base.addingTimeInterval(720 * 60),
+                                                with: matcher,
+                                                offsetMinutes: 0)
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 30.25, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.14, accuracy: 0.0001)
+    }
+
+    /// 只要本机轨迹有可用结果，就优先于参考照片的高置信结果
+    func testTrackMediumTakesPriorityOverPhotoHigh() {
+        let track = anchor(minutes: 0, lat: 30.25, lon: 120.14)
+        let photos = [anchor(minutes: -1, lat: 30.30, lon: 120.20, source: .photoReference),
+                      anchor(minutes: 1, lat: 30.30, lon: 120.20, source: .photoReference)]
+        let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: [track],
+                                                   photoAnchors: photos)
+        let result = GPSFill.MediaMatcher.match(date: base.addingTimeInterval(30),
+                                                with: matcher,
+                                                offsetMinutes: 0)
+        XCTAssertEqual(result.confidence, .medium)
+        XCTAssertEqual(result.latitude ?? 0, 30.25, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.14, accuracy: 0.0001)
+    }
+
+    /// 本机轨迹没有结果时，相册参考仍然兜底
+    func testPhotoReferenceIsFallbackWhenTrackHasNoMatch() {
+        let track = anchor(minutes: 60, lat: 30.25, lon: 120.14)
+        let photos = [anchor(minutes: -1, lat: 30.30, lon: 120.20, source: .photoReference),
+                      anchor(minutes: 1, lat: 30.30, lon: 120.20, source: .photoReference)]
+        let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: [track],
+                                                   photoAnchors: photos)
+        let result = GPSFill.MediaMatcher.match(date: base,
+                                                with: matcher,
+                                                offsetMinutes: 0)
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 30.30, accuracy: 0.0001)
+        XCTAssertEqual(result.longitude ?? 0, 120.20, accuracy: 0.0001)
+    }
+
     /// 相机时间慢了 7 小时：照片时间 +7 小时后再和轨迹对齐
     func testTimeOffsetAlignsPhotoWithTrack() {
         let matcher = GPSFill.MediaMatcher.matcher(trackAnchors: [anchor(minutes: 7 * 60)],

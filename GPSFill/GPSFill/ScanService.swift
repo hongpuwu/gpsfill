@@ -148,7 +148,7 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     private static let rangeKey = "scanRange"
 
     private let recorder = TrackRecorder.shared
-    private var matcher: Matcher?
+    private var matcher: MediaMatcher.Resolver?
     private var trackAnchors: [AnchorPoint] = []
     private var photoAnchors: [AnchorPoint] = []
     private var lastScanAt: Date?

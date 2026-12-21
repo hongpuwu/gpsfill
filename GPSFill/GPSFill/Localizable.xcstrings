@@ -757,12 +757,12 @@
         }
       }
     },
-    "两种方式可以一起用；后台轨迹不开也能用相册参考。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。" : {
+    "开启后台轨迹后，会优先用这台手机的轨迹；没有轨迹结果时，再用相册里带定位的照片作参考。共用的 iCloud 账号里可能也有其他设备的照片。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Both work together; if you leave background tracking off, photo references still work. Photos and videos without a location are matched to those references by capture time, and the place is filled in."
+            "value" : "When background tracking is on, this iPhone's track takes priority. If the track has no result, located photos are used as references instead. A shared iCloud account may also include photos from other devices. Photos and videos without a location are matched to those references by capture time, and the place is filled in."
           }
         }
       }
@@ -2804,22 +2804,22 @@
         }
       }
     },
-    "带位置的照片和视频按拍摄时间参与匹配，只在本机读取" : {
+    "带位置的照片和视频只在轨迹没有结果时作为参考，按拍摄时间匹配；只在本机读取" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Located photos and videos are used as timing references, read only on this device."
+            "value" : "Located photos and videos are used as references only when the track has no result, matched by capture time, and read only on this device."
           }
         }
       }
     },
-    "带定位的照片和后台轨迹会作参考；都没有的可以手动指定地点" : {
+    "本机轨迹优先；没有轨迹结果时，用带定位的照片作参考，都没有的可以手动指定地点" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Located photos and the background track are used as references; anything left can be set manually."
+            "value" : "This iPhone's track takes priority; located photos are used when it has no result; anything left can be set manually."
           }
         }
       }
@@ -2887,12 +2887,12 @@
         }
       }
     },
-    "开启后会在后台记录位置，让匹配更准；不开也能靠相册里带定位的照片，或手动指定地点" : {
+    "开启后会在后台记录本机位置；匹配时优先采用本机轨迹，没有轨迹结果时才参考相册里带定位的照片。不开也能手动指定地点" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When turned on, it records location in the background for more accurate matching; if you leave it off, you can still use located photos or set places manually."
+            "value" : "When turned on, it records this iPhone's location in the background. Matching prefers this iPhone's track and falls back to located photos only when the track has no result. If you leave it off, you can still set places manually."
           }
         }
       }
@@ -5644,12 +5644,12 @@
         }
       }
     },
-    "这些文件的拍摄时间附近没有可用位置。带定位的照片、后台轨迹都可作参考；也可以手动指定地点，或调整时间偏移。" : {
+    "这些文件的拍摄时间附近没有可用位置。本机轨迹优先；没有轨迹结果时，再用带定位的照片作参考。也可以手动指定地点，或调整时间偏移。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There is no usable place near the capture time of these files. Located photos and the background track can be used as references; you can also set a place manually or adjust the time offset."
+            "value" : "There is no usable place near the capture time of these files. This iPhone's track takes priority; located photos are used as references when the track has no result. You can also set a place manually or adjust the time offset."
           }
         }
       }

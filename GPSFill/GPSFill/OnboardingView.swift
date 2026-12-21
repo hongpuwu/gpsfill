@@ -83,7 +83,7 @@ struct OnboardingView: View {
 
             Divider()
 
-            Text("两种方式可以一起用；后台轨迹不开也能用相册参考。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。")
+            Text("开启后台轨迹后，会优先用这台手机的轨迹；没有轨迹结果时，再用相册里带定位的照片作参考。共用的 iCloud 账号里可能也有其他设备的照片。缺位置的照片和视频，按拍摄时间对上参考，就能补回地点。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

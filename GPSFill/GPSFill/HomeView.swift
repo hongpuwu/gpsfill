@@ -402,7 +402,7 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
 
-            Text("这些文件的拍摄时间附近没有可用位置。带定位的照片、后台轨迹都可作参考；也可以手动指定地点，或调整时间偏移。")
+            Text("这些文件的拍摄时间附近没有可用位置。本机轨迹优先；没有轨迹结果时，再用带定位的照片作参考。也可以手动指定地点，或调整时间偏移。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -497,7 +497,7 @@ struct HomeView: View {
                     Text("没匹配的 \(library.unmatchedAllCount) 个")
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("带定位的照片和后台轨迹会作参考；都没有的可以手动指定地点")
+                    Text("本机轨迹优先；没有轨迹结果时，用带定位的照片作参考，都没有的可以手动指定地点")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

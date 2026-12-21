@@ -1,6 +1,6 @@
 # 万能GPS补全 · GPSFill
 
-iOS App。用相册里带定位的照片/视频当参考（后台轨迹可选），你勾选缺位置的文件，把地点补进相册信息里。
+iOS App。用相册里带定位的照片/视频当参考（后台轨迹可选）；开启轨迹后本机轨迹优先，没有轨迹结果时才用相册参考。你勾选缺位置的文件，把地点补进相册信息里。
 
 **只改相册数据库，不动照片/视频文件本身。**
 
@@ -14,6 +14,7 @@ iOS App。用相册里带定位的照片/视频当参考（后台轨迹可选）
 
 ✅ 照片权限即可用；后台轨迹可选，拒绝定位也能靠带定位的照片或手动指定地点
 ✅ 相册里已有位置的照片和视频当作参考锚点；只改缺位置的文件，已有 GPS 永不覆盖
+✅ 匹配来源隔离：本机轨迹优先，没有轨迹结果时才用相册参考照片，互不切断停留段
 ✅ 时间校准：整体平移缺位置照片的时间，地图上预览某一天的匹配结果，缩略图可点开看原图/匹配结果
 ✅ 扫描相册 → 时间匹配 → 勾选 → **写入相册** → 撤销 → 补全记录
 ✅ 指定地点：边打边联想的地名搜索 + 地图拖准星 + 常去地点，参考位置补不了的历史文件用它
@@ -167,7 +168,7 @@ xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 | `TrackRecorder.swift` | 显著位置变化 + 停留点 + 唤醒补定位，去重与 90 天降采样 |
 | `ScanService.swift` | 相册扫描（含参考锚点）、`MediaLibrary`（匹配结果、时间偏移、增量刷新、相册变化监听） |
 | `Matcher.swift` | 时间 → 参考位置的匹配规则（停留段 / 插值 / 单侧最近点） |
-| `TimeOffset.swift` | 照片时间偏移的存取/显示，以及「轨迹 + 参考照片」的匹配器组装 |
+| `TimeOffset.swift` | 照片时间偏移的存取/显示，以及「本机轨迹优先、相册参考兜底」的两份匹配器组装 |
 | `TimeOffsetView.swift` | 时间校准页：调整偏移、按天在地图上预览结果、应用 |
 | `LocationWriter.swift` | 分批写入、整批/单条撤销、撤销前的位置校验 |
 | `PlaceNameCache.swift` | 坐标反查地名，内存 + 落盘缓存，防抖写盘 |
@@ -186,7 +187,7 @@ xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 | `Localizable.xcstrings` | 界面文案（zh-Hans 为源语言 + en），300+ 条 |
 | `InfoPlist.xcstrings` | 权限说明、App 显示名的英文版 |
 | `FeedbackMail.swift` | 「设置 → 反馈」：拼 `mailto:`，把版本、机型、权限状态填进草稿。App 不上传任何东西 |
-| `GPSFillTests/` | 单元测试：`Matcher`（含参考照片/时间偏移）、`FrequentPlaces`、`Quota`，共 17 个 |
+| `GPSFillTests/` | 单元测试：`Matcher`（含参考照片/时间偏移）、`FrequentPlaces`、`Quota`，共 25 个 |
 
 ## 常见错误
 

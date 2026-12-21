@@ -35,20 +35,40 @@ enum TimeOffset {
     }
 }
 
-/// 把轨迹锚点和相册里带定位的照片合成一份匹配器。
+/// 把本机轨迹和相册参考照片分成两份匹配器。
+///
+/// 相册可能同时包含同一 iCloud 账号下其他设备的照片，因此两者不能混在同一个
+/// 锚点数组里建停留段。先看本机轨迹；轨迹没有结果时，才回退到相册参考。
 /// 时间偏移只作用于「待补位置」的目标照片，参考照片和轨迹都保持原时间。
 enum MediaMatcher {
 
-    static func matcher(trackAnchors: [AnchorPoint],
-                        photoAnchors: [AnchorPoint]) -> Matcher {
-        Matcher(anchors: trackAnchors + photoAnchors)
+    /// 一次扫描复用的匹配器。分别保存两类来源，匹配时按来源优先级取结果。
+    struct Resolver: Sendable {
+        private let track: Matcher
+        private let photos: Matcher
+
+        init(trackAnchors: [AnchorPoint], photoAnchors: [AnchorPoint]) {
+            track = Matcher(anchors: trackAnchors)
+            photos = Matcher(anchors: photoAnchors)
+        }
+
+        func match(_ date: Date) -> MatchResult {
+            let trackResult = track.match(date)
+            if trackResult.confidence != .none { return trackResult }
+            return photos.match(date)
+        }
     }
 
-    static func match(item: MediaItem, with matcher: Matcher, offsetMinutes: Int) -> MatchResult {
+    static func matcher(trackAnchors: [AnchorPoint],
+                        photoAnchors: [AnchorPoint]) -> Resolver {
+        Resolver(trackAnchors: trackAnchors, photoAnchors: photoAnchors)
+    }
+
+    static func match(item: MediaItem, with matcher: Resolver, offsetMinutes: Int) -> MatchResult {
         match(date: item.creationDate ?? .distantPast, with: matcher, offsetMinutes: offsetMinutes)
     }
 
-    static func match(date: Date, with matcher: Matcher, offsetMinutes: Int) -> MatchResult {
+    static func match(date: Date, with matcher: Resolver, offsetMinutes: Int) -> MatchResult {
         matcher.match(TimeOffset.shifted(date, by: offsetMinutes))
     }
 }
