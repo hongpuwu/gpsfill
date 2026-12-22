@@ -47,8 +47,10 @@ enum MediaMatcher {
         private let track: Matcher
         private let photos: Matcher
 
-        init(trackAnchors: [AnchorPoint], photoAnchors: [AnchorPoint]) {
-            track = Matcher(anchors: trackAnchors)
+        init(trackAnchors: [AnchorPoint],
+             photoAnchors: [AnchorPoint],
+             visitSpans: [VisitSpan]) {
+            track = Matcher(anchors: trackAnchors, visitSpans: visitSpans)
             photos = Matcher(anchors: photoAnchors)
         }
 
@@ -60,8 +62,11 @@ enum MediaMatcher {
     }
 
     static func matcher(trackAnchors: [AnchorPoint],
-                        photoAnchors: [AnchorPoint]) -> Resolver {
-        Resolver(trackAnchors: trackAnchors, photoAnchors: photoAnchors)
+                        photoAnchors: [AnchorPoint],
+                        visitSpans: [VisitSpan] = []) -> Resolver {
+        Resolver(trackAnchors: trackAnchors,
+                 photoAnchors: photoAnchors,
+                 visitSpans: visitSpans)
     }
 
     static func match(item: MediaItem, with matcher: Resolver, offsetMinutes: Int) -> MatchResult {

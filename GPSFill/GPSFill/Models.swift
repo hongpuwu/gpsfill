@@ -196,18 +196,69 @@ final class TagOperation {
     }
 }
 
+// MARK: - CLVisit 停留区间
+
+/// 一次已经结束的 CLVisit。arrival → departure 本身就是系统给出的「在这个地点停留」
+/// 结论；单独存下来，避免之后被中间一条位置不同的 SLC 锚点切断。
+@Model
+final class VisitRecord {
+    var arrival: Date
+    var departure: Date
+    var latitude: Double
+    var longitude: Double
+    var horizontalAccuracy: Double
+
+    init(arrival: Date,
+         departure: Date,
+         latitude: Double,
+         longitude: Double,
+         horizontalAccuracy: Double) {
+        self.arrival = arrival
+        self.departure = departure
+        self.latitude = latitude
+        self.longitude = longitude
+        self.horizontalAccuracy = horizontalAccuracy
+    }
+}
+
+/// 给 Matcher 用的值类型副本。
+struct VisitSpan: Sendable, Hashable {
+    var start: Date
+    var end: Date
+    var latitude: Double
+    var longitude: Double
+    var horizontalAccuracy: Double
+}
+
+extension VisitRecord {
+    var span: VisitSpan {
+        VisitSpan(start: arrival,
+                  end: departure,
+                  latitude: latitude,
+                  longitude: longitude,
+                  horizontalAccuracy: horizontalAccuracy)
+    }
+}
+
 // MARK: - 模型版本
 
-/// 现在只有 V1。以后加字段就加 V2 + 迁移阶段，
+/// V2 新增 `VisitRecord`，只加新模型，不改已有模型的字段，使用轻量迁移。
 /// 不要再依赖「建库失败 → 改名备份重建」那条兜底路。
 enum GPSFillSchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
     static var models: [any PersistentModel.Type] { [Anchor.self, TagOperation.self] }
 }
 
+enum GPSFillSchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+    static var models: [any PersistentModel.Type] { [Anchor.self, TagOperation.self, VisitRecord.self] }
+}
+
 enum GPSFillMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [GPSFillSchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [GPSFillSchemaV1.self, GPSFillSchemaV2.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: GPSFillSchemaV1.self, toVersion: GPSFillSchemaV2.self)]
+    }
 }
 
 // MARK: - 持久化容器
@@ -236,7 +287,7 @@ final class Persistence {
 
     var mainContext: ModelContext { container.mainContext }
 
-    private static let schema = Schema(versionedSchema: GPSFillSchemaV1.self)
+    private static let schema = Schema(versionedSchema: GPSFillSchemaV2.self)
 
     private static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)

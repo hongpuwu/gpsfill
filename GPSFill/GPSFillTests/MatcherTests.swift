@@ -196,4 +196,82 @@ final class MatcherTests: XCTestCase {
         XCTAssertEqual(GPSFill.TimeOffset.clamped(-10_000), -24 * 60)
         XCTAssertEqual(GPSFill.TimeOffset.clamped(30), 30)
     }
+
+    /// 今天 12:03 的复刻：09:17 visit → 09:20 SLC（距 visit 中心 223.6m）→ 20:45 visit。
+    /// CLVisit 的完整区间应直接形成停留段；坐标取窗口内 19.3m 的更准锚点，而不是
+    /// 被 150m 的旧聚类规则切断。
+    func testLegacyVisitPairSurvivesMoreAccurateConflictingAnchor() {
+        let a = anchor(minutes: 0,
+                       lat: 30.263227556539135,
+                       lon: 120.10081035485715,
+                       accuracy: 90.53699047597576,
+                       source: .visit)
+        let slc = anchor(minutes: 2.66,
+                         lat: 30.263527496388235,
+                         lon: 120.0985080461534,
+                         accuracy: 19.345942739035294)
+        let b = anchor(minutes: 687.26,
+                       lat: 30.263227556539135,
+                       lon: 120.10081035485715,
+                       accuracy: 90.53699047597576,
+                       source: .visit)
+
+        let result = GPSFill.Matcher(anchors: [b, slc, a])
+            .match(base.addingTimeInterval(165.22 * 60))
+
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, slc.latitude, accuracy: 0.000001)
+        XCTAssertEqual(result.longitude ?? 0, slc.longitude, accuracy: 0.000001)
+    }
+
+    /// 显式保存的 VisitRecord：即使窗口中间的 SLC 点与 visit 中心差 224m，
+    /// 时间仍按 visit 区间判高置信，坐标用窗口内更准的锚点。
+    func testVisitSpanUsesMostAccurateAnchorInside() {
+        let slc = anchor(minutes: 2.66,
+                         lat: 30.263527496388235,
+                         lon: 120.0985080461534,
+                         accuracy: 19.345942739035294)
+        let span = GPSFill.VisitSpan(start: base,
+                                     end: base.addingTimeInterval(687.26 * 60),
+                                     latitude: 30.263227556539135,
+                                     longitude: 120.10081035485715,
+                                     horizontalAccuracy: 90.53699047597576)
+
+        let result = GPSFill.Matcher(anchors: [slc], visitSpans: [span])
+            .match(base.addingTimeInterval(165.22 * 60))
+
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, slc.latitude, accuracy: 0.000001)
+        XCTAssertEqual(result.longitude ?? 0, slc.longitude, accuracy: 0.000001)
+    }
+
+    /// 没有任何锚点时，完整 CLVisit 自身就足以给出高置信结果，坐标回退到 visit 中心。
+    func testVisitSpanAloneUsesVisitCoordinate() {
+        let span = GPSFill.VisitSpan(start: base,
+                                     end: base.addingTimeInterval(600),
+                                     latitude: 31.2345,
+                                     longitude: 121.4567,
+                                     horizontalAccuracy: 65)
+
+        let result = GPSFill.Matcher(anchors: [], visitSpans: [span])
+            .match(base.addingTimeInterval(300))
+
+        XCTAssertEqual(result.confidence, .high)
+        XCTAssertEqual(result.latitude ?? 0, 31.2345, accuracy: 0.000001)
+        XCTAssertEqual(result.longitude ?? 0, 121.4567, accuracy: 0.000001)
+    }
+
+    /// 不到 5 分钟的 visit 区间不算停留，仍然按原来的单侧锚点规则走。
+    func testShortVisitSpanIsNotAStay() {
+        let span = GPSFill.VisitSpan(start: base,
+                                     end: base.addingTimeInterval(240),
+                                     latitude: 31.2345,
+                                     longitude: 121.4567,
+                                     horizontalAccuracy: 65)
+
+        let result = GPSFill.Matcher(anchors: [], visitSpans: [span])
+            .match(base.addingTimeInterval(120))
+
+        XCTAssertEqual(result.confidence, .none)
+    }
 }

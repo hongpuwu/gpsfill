@@ -28,6 +28,9 @@ struct Matcher: Sendable {
 
     private let anchors: [AnchorPoint]
     private let stays: [Stay]
+    /// 一次已结束 CLVisit 直接给出的停留区间。它比锚点聚类更可信：
+    /// 区间内偶尔插入一条位置不同的显著位置变化点，不应把它切断。
+    private let visitStays: [Stay]
 
     // 规则阈值（见方案 §5.2）
     private static let stayMinDuration: TimeInterval = 5 * 60
@@ -45,23 +48,35 @@ struct Matcher: Sendable {
     private static let closeGap: TimeInterval = 2 * 60
     private static let farGap: TimeInterval = 10 * 60
 
-    init(anchors: [AnchorPoint]) {
+    init(anchors: [AnchorPoint], visitSpans: [VisitSpan] = []) {
         let sorted = anchors.filter(\.isValid).sorted { $0.timestamp < $1.timestamp }
         self.anchors = sorted
         self.stays = Self.buildStays(sorted)
+        self.visitStays = Self.buildVisitStays(visitSpans, anchors: sorted)
     }
 
     var anchorCount: Int { anchors.count }
-    var stayCount: Int { stays.count }
-    var isEmpty: Bool { anchors.isEmpty }
+    var stayCount: Int { stays.count + visitStays.count }
+    var isEmpty: Bool { anchors.isEmpty && visitStays.isEmpty }
 
     // MARK: - 匹配
 
     func match(_ date: Date) -> MatchResult {
-        guard !anchors.isEmpty else { return .none }
+        guard !isEmpty else { return .none }
 
-        // 1. 落在停留段里
-        if let stay = stay(containing: date) {
+        // 1a. 落在一次已确认的 CLVisit 区间里。区间是系统直接给的「到达 → 离开」，
+        // 不受区间中间某条位置不同的 SLC 锚点影响。
+        if let stay = visitStays.first(where: { $0.contains(date) }) {
+            let radius = max(stay.radius, 20)
+            return MatchResult(confidence: .high,
+                               latitude: stay.latitude,
+                               longitude: stay.longitude,
+                               radius: radius,
+                               note: String(localized: "当时在这里停留了 \(Self.durationText(stay.duration))"))
+        }
+
+        // 1b. 落在锚点聚类出来的普通停留段里
+        if let stay = stay(containing: date, in: stays) {
             let radius = max(stay.radius, 20)
             return MatchResult(confidence: .high,
                                latitude: stay.latitude,
@@ -169,7 +184,7 @@ struct Matcher: Sendable {
     }
 
     /// 停留段按开始时间递增且互不重叠，直接用二分找，别在照片锚点多时线性扫。
-    private func stay(containing date: Date) -> Stay? {
+    private func stay(containing date: Date, in stays: [Stay]) -> Stay? {
         var low = 0
         var high = stays.count - 1
         var candidate: Int?
@@ -187,6 +202,12 @@ struct Matcher: Sendable {
     }
 
     // MARK: - 停留段
+
+    private struct VisitKey: Hashable {
+        let latitude: Double
+        let longitude: Double
+        let horizontalAccuracy: Double
+    }
 
     private static func buildStays(_ anchors: [AnchorPoint]) -> [Stay] {
         guard anchors.count >= 2 else { return [] }
@@ -227,6 +248,54 @@ struct Matcher: Sendable {
             index = max(end, index + 1)
         }
         return stays
+    }
+
+    /// 把 CLVisit 的完整区间变成停留段。
+    ///
+    /// 1.0.4 及以前的库没有 `VisitRecord`，只有同一个 CLVisit 的 arrival/departure
+    /// 两条 `.visit` 锚点（坐标和精度相同）。这里兼容这组旧数据：只按坐标 + 精度
+    /// **完全一致** 的 visit 锚点组取首尾，不与旁边的锚点做模糊配对。
+    private static func buildVisitStays(_ visitSpans: [VisitSpan],
+                                        anchors: [AnchorPoint]) -> [Stay] {
+        var spans = visitSpans
+
+        let legacyGroups = Dictionary(grouping: anchors.filter { $0.source == .visit }) {
+            VisitKey(latitude: $0.latitude,
+                     longitude: $0.longitude,
+                     horizontalAccuracy: $0.horizontalAccuracy)
+        }
+        for group in legacyGroups.values where group.count >= 2 {
+            guard let first = group.min(by: { $0.timestamp < $1.timestamp }),
+                  let last = group.max(by: { $0.timestamp < $1.timestamp }) else { continue }
+            let gap = last.timestamp.timeIntervalSince(first.timestamp)
+            guard gap >= stayMinDuration, gap <= stayBridgeMaxGap else { continue }
+            spans.append(VisitSpan(start: first.timestamp,
+                                   end: last.timestamp,
+                                   latitude: first.latitude,
+                                   longitude: first.longitude,
+                                   horizontalAccuracy: first.horizontalAccuracy))
+        }
+
+        var stays: [Stay] = []
+        for span in spans {
+            guard span.end.timeIntervalSince(span.start) >= stayMinDuration,
+                  CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: span.latitude,
+                                                                         longitude: span.longitude))
+            else { continue }
+
+            let inside = anchors.filter {
+                $0.timestamp >= span.start && $0.timestamp <= span.end
+            }
+            // CLVisit 给的是访问中心（今天这条 90.5m）。区间内若有更准的点
+            // （今天的 09:20:32，19.3m），用它的坐标做中心；没有才用 visit 坐标。
+            let best = inside.min { $0.horizontalAccuracy < $1.horizontalAccuracy }
+            stays.append(Stay(start: span.start,
+                              end: span.end,
+                              latitude: best?.latitude ?? span.latitude,
+                              longitude: best?.longitude ?? span.longitude,
+                              radius: min(max(best?.horizontalAccuracy ?? span.horizontalAccuracy, 20), 300)))
+        }
+        return stays.sorted { $0.start < $1.start }
     }
 
     private static func distance(from a: AnchorPoint, to b: AnchorPoint) -> Double {

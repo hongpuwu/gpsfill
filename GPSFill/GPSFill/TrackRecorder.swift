@@ -386,6 +386,37 @@ extension TrackRecorder: CLLocationManagerDelegate {
                                           verticalAccuracy: -1,
                                           timestamp: departure)
             store(location: leftLocation, source: .visit)
+
+            if arrival != Date.distantPast {
+                storeVisitSpan(arrival: arrival,
+                               departure: departure,
+                               coordinate: coordinate,
+                               accuracy: accuracy)
+            }
         }
+    }
+
+    /// 保存完整的 CLVisit 区间。即使两条 `.visit` 锚点之后被去重或删除，
+    /// 这条记录仍然可以直接作为「这段时间在这里停留」的证据。
+    private func storeVisitSpan(arrival: Date,
+                                departure: Date,
+                                coordinate: CLLocationCoordinate2D,
+                                accuracy: CLLocationAccuracy) {
+        guard departure.timeIntervalSince(arrival) >= 5 * 60,
+              CLLocationCoordinate2DIsValid(coordinate),
+              let container else { return }
+
+        let context = ModelContext(container)
+        let existing = (try? context.fetch(FetchDescriptor<VisitRecord>(
+            predicate: #Predicate { $0.arrival == arrival && $0.departure == departure }
+        ))) ?? []
+        guard existing.isEmpty else { return }
+
+        context.insert(VisitRecord(arrival: arrival,
+                                   departure: departure,
+                                   latitude: coordinate.latitude,
+                                   longitude: coordinate.longitude,
+                                   horizontalAccuracy: max(accuracy, 50)))
+        try? context.save()
     }
 }

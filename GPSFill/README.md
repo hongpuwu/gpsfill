@@ -187,7 +187,7 @@ xcodebuild test -project GPSFill/GPSFill.xcodeproj -scheme GPSFill \
 | `Localizable.xcstrings` | 界面文案（zh-Hans 为源语言 + en），300+ 条 |
 | `InfoPlist.xcstrings` | 权限说明、App 显示名的英文版 |
 | `FeedbackMail.swift` | 「设置 → 反馈」：拼 `mailto:`，把版本、机型、权限状态填进草稿。App 不上传任何东西 |
-| `GPSFillTests/` | 单元测试：`Matcher`（含参考照片/时间偏移）、`FrequentPlaces`、`Quota`，共 25 个 |
+| `GPSFillTests/` | 单元测试：`Matcher`（含参考照片/时间偏移/CLVisit 停留区间）、`FrequentPlaces`、`Quota`，共 29 个 |
 
 ## 常见错误
 

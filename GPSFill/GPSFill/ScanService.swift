@@ -150,6 +150,7 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     private let recorder = TrackRecorder.shared
     private var matcher: MediaMatcher.Resolver?
     private var trackAnchors: [AnchorPoint] = []
+    private var visitSpans: [VisitSpan] = []
     private var photoAnchors: [AnchorPoint] = []
     private var lastScanAt: Date?
     /// 相册有增删/外部改动就置位，下次前台补扫一次
@@ -220,13 +221,15 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         let anchors = (try? context.fetch(FetchDescriptor<Anchor>(
             sortBy: [SortDescriptor(\.timestamp, order: .forward)]))) ?? []
         let points = anchors.map(\.point)
+        let visits = ((try? context.fetch(FetchDescriptor<VisitRecord>())) ?? []).map(\.span)
         let photos = outcome.referenceAnchors
         let offset = timeOffsetMinutes
         let items = outcome.missing
 
         let (matcher, rows) = await Task.detached(priority: .userInitiated) {
             let matcher = MediaMatcher.matcher(trackAnchors: points,
-                                               photoAnchors: photos)
+                                               photoAnchors: photos,
+                                               visitSpans: visits)
             let rows = items.map {
                 MediaRow(item: $0,
                          match: MediaMatcher.match(item: $0,
@@ -238,6 +241,7 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
 
         self.outcome = outcome
         self.trackAnchors = points
+        self.visitSpans = visits
         self.photoAnchors = photos
         self.matcher = matcher
         self.allRows = rows
@@ -334,12 +338,14 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         guard let outcome else { return }
 
         let track = trackAnchors
+        let visits = visitSpans
         let photos = photoAnchors
         let items = outcome.missing
         let offset = value
         let (matcher, rows) = await Task.detached(priority: .userInitiated) {
             let matcher = MediaMatcher.matcher(trackAnchors: track,
-                                               photoAnchors: photos)
+                                               photoAnchors: photos,
+                                               visitSpans: visits)
             let rows = items.map {
                 MediaRow(item: $0,
                          match: MediaMatcher.match(item: $0,
@@ -367,10 +373,12 @@ final class MediaLibrary: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
 
         let offset = TimeOffset.clamped(offsetMinutes)
         let track = trackAnchors
+        let visits = visitSpans
         let photos = photoAnchors
         let rows = await Task.detached(priority: .userInitiated) {
             let matcher = MediaMatcher.matcher(trackAnchors: track,
-                                               photoAnchors: photos)
+                                               photoAnchors: photos,
+                                               visitSpans: visits)
             return items.map {
                 MediaRow(item: $0,
                          match: MediaMatcher.match(item: $0,
